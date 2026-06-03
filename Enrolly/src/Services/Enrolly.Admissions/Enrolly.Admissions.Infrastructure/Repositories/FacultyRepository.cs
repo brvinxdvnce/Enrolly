@@ -50,7 +50,7 @@ public class FacultyRepository : IFacultyRepository
         return Result.SuccessIf(faculty is not null, faculty!,
             ResultError.NotFound("Faculty not found"));
     }
-
+    
     public async Task<Result> DeleteById(Guid facultyId)
     {
         var faculty = await _dbContext.Faculties

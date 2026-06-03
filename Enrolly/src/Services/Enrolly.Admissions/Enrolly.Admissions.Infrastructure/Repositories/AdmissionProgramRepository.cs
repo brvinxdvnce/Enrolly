@@ -23,15 +23,15 @@ public class AdmissionProgramRepository : IAdmissionProgramRepository
             .FirstOrDefaultAsync(a => a.Id == admissionId);
         
         if (admission is null)
-            return Result.Failure(ResultError.NotFound("Admission not found"));
+            return Result.Failure(ResultError.NotFound($"Admission with Id {admissionId} not found"));
         
         var program = await _dbContext.Programs.FirstOrDefaultAsync(p => p.Id == programId);
         
         if (program is null)
-            return Result.Failure(ResultError.NotFound("Program not found"));
+            return Result.Failure(ResultError.NotFound($"Program with Id {programId} not found"));
         
         if (admission.Programs.Select(p => p.ProgramId).Contains(programId))
-            return Result.Failure(ResultError.Conflict("Program already added to admission"));
+            return Result.Failure(ResultError.Conflict($"Program with Id {programId} already added to admission"));
 
         var admissionProgram = new AdmissionProgram(admissionId, programId, programPriority);
         

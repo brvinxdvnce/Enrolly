@@ -26,10 +26,9 @@ builder.AddObservability();
         builder.Configuration["DictionaryService:BaseUrl"]
         ?? "http://localhost:5075");
  
-    client.Timeout = TimeSpan.FromSeconds(30);
 });*/
  
-builder.Services.AddHostedService<DictionarySyncWorker>();
+//builder.Services.AddHostedService<DictionarySyncWorker>();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<AdmissionSettings>(builder.Configuration.GetSection("AdmissionSettings"));
