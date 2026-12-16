@@ -14,17 +14,12 @@ builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddTransient<JwtCookieHandler>();
 
-builder.Services.AddHttpClient<DictionaryService>((sp, client) => {
-    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ServicesSettings>>().Value.Dictionary);
-}).AddHttpMessageHandler<JwtCookieHandler>();
+builder.Services.Configure<ServicesSettings>(
+    builder.Configuration.GetSection(ServicesSettings.SectionName));
 
-builder.Services.AddHttpClient<ImportsService>((sp, client) => {
-    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ServicesSettings>>().Value.Dictionary);
-}).AddHttpMessageHandler<JwtCookieHandler>();
-
-builder.Services.AddHttpClient<AccountsService>((sp, client) => {
-    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ServicesSettings>>().Value.Accounts);
-});
+builder.Services.AddTypedServiceClient<DictionaryService>(s => s.Dictionary);
+builder.Services.AddTypedServiceClient<ImportsService>(s => s.Dictionary);
+builder.Services.AddTypedServiceClient<AccountsService>(s => s.Accounts, withAuth: false);
 
 var app = builder.Build();
 
