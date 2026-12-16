@@ -12,7 +12,7 @@ public static class ServicesRegisterExtension
 {
     public static IServiceCollection RegisterServices(this IServiceCollection services)
     {
-        services.AddScoped<IEducationDocumentsMetaService, EducationDocumentMetaService>();
+        services.AddScoped<IEducationDocumentsMetaService, EducationDocumentsMetaService>();
         services.AddScoped<IEducationDocumentsMetaServiceV2, EducationDocumentsMetaServiceV2>();
         
         services.AddScoped<IEducationDocumentScansService, EducationDocumentScansService>();

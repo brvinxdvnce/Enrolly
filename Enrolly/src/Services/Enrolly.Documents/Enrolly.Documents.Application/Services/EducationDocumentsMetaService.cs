@@ -9,12 +9,12 @@ using Enrolly.Documents.Domain.Repositories;
 
 namespace Enrolly.Documents.Application.Services;
 
-public class EducationDocumentMetaService : IEducationDocumentsMetaService
+public class EducationDocumentsMetaService : IEducationDocumentsMetaService
 {
     private readonly IEducationDocumentRepository _educationDocumentRepository;
     private readonly EducationDocumentMapper _educationDocumentMapper;
     
-    public EducationDocumentMetaService(EducationDocumentMapper educationDocumentMapper, IEducationDocumentRepository educationDocumentRepository)
+    public EducationDocumentsMetaService(EducationDocumentMapper educationDocumentMapper, IEducationDocumentRepository educationDocumentRepository)
     {
         _educationDocumentMapper = educationDocumentMapper;
         _educationDocumentRepository = educationDocumentRepository;
