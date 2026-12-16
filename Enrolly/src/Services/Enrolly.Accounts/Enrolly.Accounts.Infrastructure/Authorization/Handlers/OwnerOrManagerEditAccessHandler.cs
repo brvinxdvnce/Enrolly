@@ -26,9 +26,6 @@ public class OwnerOrManagerEditAccessHandler : AuthorizationHandler<OwnerOrManag
     {
         _logger.LogInformation("Processing {handler}", nameof(OwnerOrManagerEditAccessHandler));
         
-        //var actorIdClaim = context.User.Claims
-        //    .FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Sub)?.Value;
-        
         var actorIdClaim = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         
         _logger.LogInformation("Actor Id from token: {actorIdClaim}", actorIdClaim);
