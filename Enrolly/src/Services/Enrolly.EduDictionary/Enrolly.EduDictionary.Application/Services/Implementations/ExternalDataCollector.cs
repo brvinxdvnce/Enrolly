@@ -6,6 +6,7 @@ using Enrolly.Contracts.Events.Events.Dictionary.EducationLevelEvents;
 using Enrolly.Contracts.Events.Events.Dictionary.FacultyEvents;
 using Enrolly.Contracts.Events.Events.Dictionary.ProgramEvents;
 using Enrolly.EduDictionary.Application.Database;
+using Enrolly.EduDictionary.Application.Options;
 using Enrolly.EduDictionary.Application.Services.Interfaces;
 using Enrolly.EduDictionary.Domain.DTOs;
 using Enrolly.EduDictionary.Domain.Entities;
@@ -15,6 +16,7 @@ using Enrolly.Shared.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Enrolly.EduDictionary.Application.Services.Implementations;
 
@@ -31,14 +33,17 @@ public class ExternalDataCollector : IExternalDataCollector
     private readonly ILogger<ExternalDataCollector> _logger;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ExternalDictionaryOptions _externalDictionaryOptions;
     
     public ExternalDataCollector(
         IServiceScopeFactory scopeFactory,
         ILogger<ExternalDataCollector> logger,
-        IHttpClientFactory httpClientFactory)
+        IHttpClientFactory httpClientFactory,
+        IOptions<ExternalDictionaryOptions> externalDictionaryOptions)
     {
         _logger = logger;
         _httpClientFactory = httpClientFactory;
+        _externalDictionaryOptions = externalDictionaryOptions.Value;
         _scopeFactory = scopeFactory;
     }
     
@@ -48,7 +53,7 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = _httpClientFactory.CreateClient("1c-mockup.kreosoft.client");
+            var httpClient = CreateHttpClient();
 
             var eduLevelSummary = ImportSummary.StartImport<EducationLevel>();
             var res1 = await UpdateEducationLevels(dbContext, httpClient, cancellationToken);
@@ -89,7 +94,7 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = _httpClientFactory.CreateClient("1c-mockup.kreosoft.client");
+            var httpClient = CreateHttpClient();
 
             var eduLevelSummary = ImportSummary.StartImport<EducationLevel>();
             var res1 = await UpdateEducationLevels(dbContext, httpClient, cancellationToken);
@@ -112,7 +117,7 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = _httpClientFactory.CreateClient("1c-mockup.kreosoft.client");
+            var httpClient = CreateHttpClient();
 
             var docTypeSummary = ImportSummary.StartImport<DocumentType>();
             var res2 = await UpdateDocumentTypes(dbContext, httpClient, cancellationToken);
@@ -135,7 +140,7 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = _httpClientFactory.CreateClient("1c-mockup.kreosoft.client");
+            var httpClient = CreateHttpClient();
 
             var facultySummary = ImportSummary.StartImport<Faculty>();
             var res3 = await UpdateFaculties(dbContext, httpClient, cancellationToken);
@@ -158,7 +163,7 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = _httpClientFactory.CreateClient("1c-mockup.kreosoft.client");
+            var httpClient = CreateHttpClient();
 
             var programSummary = ImportSummary.StartImport<Program>();
             var res4 = await UpdatePrograms(dbContext, httpClient, cancellationToken);
@@ -183,7 +188,7 @@ public class ExternalDataCollector : IExternalDataCollector
         _logger.LogInformation("Import of education levels has begun");
         
         var remoteData = await httpClient.GetFromJsonAsync<List<EducationLevelDto>>(
-            "https://1c-mockup.kreosoft.space/api/dictionary/education_levels",
+            _externalDictionaryOptions.Endpoints.EducationLevels,
             cancellationToken);
 
         if (remoteData == null) return (0, 0, 0, 0);
@@ -254,7 +259,7 @@ public class ExternalDataCollector : IExternalDataCollector
         _logger.LogInformation("Import of document types has begun");
         
         var remoteData = await httpClient.GetFromJsonAsync<List<DocumentTypeDto>>(
-            "https://1c-mockup.kreosoft.space/api/dictionary/document_types",
+            _externalDictionaryOptions.Endpoints.DocumentTypes,
             cancellationToken);
         
         if (remoteData == null) return (0, 0, 0, 0);
@@ -370,7 +375,7 @@ public class ExternalDataCollector : IExternalDataCollector
         _logger.LogInformation("Import of faculties has begun.");
         
         var remoteData = await httpClient.GetFromJsonAsync<List<FacultyDto>>(
-            "https://1c-mockup.kreosoft.space/api/dictionary/faculties",
+            _externalDictionaryOptions.Endpoints.Faculties,
             cancellationToken);
 
         if (remoteData == null) return (0, 0, 0, 0);
@@ -439,9 +444,7 @@ public class ExternalDataCollector : IExternalDataCollector
     private async Task<(int received, int added, int updated, int deleted)> UpdatePrograms(
         DictionaryDbContext dbContext,
         HttpClient httpClient,
-        CancellationToken cancellationToken,
-        int page = 1,
-        int size = 10)
+        CancellationToken cancellationToken)
     {
         _logger.LogInformation("Import of programs has begun.");
         
@@ -456,11 +459,14 @@ public class ExternalDataCollector : IExternalDataCollector
             .ToListAsync(cancellationToken);
         
         var localMap = localData.ToDictionary(x => x.Id);
+
+        int page = _externalDictionaryOptions.ProgramsPagination.InitialPage;
+        int size = _externalDictionaryOptions.ProgramsPagination.PageSize;
         
         while (true)
         {
             var remoteRawData = await httpClient.GetFromJsonAsync<KreoProgramResponseDto>(
-                $"https://1c-mockup.kreosoft.space/api/dictionary/programs?page={page}&size={size}",
+                $"{_externalDictionaryOptions.Endpoints.Programs}?page={page}&size={size}",
                 cancellationToken);
 
             if (remoteRawData is null || remoteRawData?.Programs is null) break;
@@ -565,4 +571,6 @@ public class ExternalDataCollector : IExternalDataCollector
         
         return (receivedCount, addedCount, updatedCount, deletedCount);
     }
+    
+    private HttpClient CreateHttpClient() => _httpClientFactory.CreateClient(ExternalDictionaryOptions.HttpClientName);
 }

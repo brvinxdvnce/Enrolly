@@ -4,12 +4,14 @@ using DictionaryWorker;
 using Enrolly.Contracts.Events.Abstractions;
 using Enrolly.EduDictionary.Application.Database;
 using Enrolly.EduDictionary.Application.DependencyInjection;
+using Enrolly.EduDictionary.Application.Options;
 using Enrolly.EduDictionary.Application.Repositories;
 using Enrolly.EduDictionary.Domain.Repositories;
 using Enrolly.Shared.Logging;
 using Enrolly.Shared.Logging.Logging;
 using Enrolly.Shared.Logging.Utils.Configurations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -18,6 +20,10 @@ builder.AddObservability();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 builder.Services.Configure<RabbitConfiguration>(builder.Configuration.GetSection("RabbitMQ"));
+builder.Services.AddOptions<ExternalDictionaryOptions>()
+    .Bind(builder.Configuration.GetSection(ExternalDictionaryOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 builder.Services.AddScoped<DomainEventInterceptor>();
 
@@ -26,9 +32,12 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddHostedService<DictionaryUpdateWorker>();
 
-builder.Services.AddHttpClient("1c-mockup.kreosoft.client", client =>
+builder.Services.AddHttpClient(ExternalDictionaryOptions.HttpClientName, (sp, client) =>
 {
-    client.BaseAddress = new Uri("https://1c-mockup.kreosoft.space");
+    var options = sp.GetService<IOptions<ExternalDictionaryOptions>>().Value;
+    
+    client.BaseAddress = options.BaseAddress;
+    
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
         "Basic",
         Convert.ToBase64String(
