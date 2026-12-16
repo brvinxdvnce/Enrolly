@@ -73,9 +73,6 @@ public static class CustomIdentityApiExtension
                 [FromServices] IServiceProvider sp
                 ) => 
         {
-            // если кто-то когда-то будет смотреть мой код и пытаться понять мой ход мысли - я вам сочувствую, 
-            // поскольку я делаю это по приколу... я уже пожалел, что решился разобраться в кишках Identity
-            // но в целом это прикольно... я еще я не знаю что там с Авторскими Правами, мб меня посадят
             var userManager = sp.GetRequiredService<UserManager<User>>();
             var userStore = sp.GetRequiredService<IUserStore<User>>();
             var emailStore = (IUserEmailStore<User>)userStore;
@@ -109,9 +106,6 @@ public static class CustomIdentityApiExtension
                 IJwtProvider jwtProvider,
                 HttpContext httpContext) =>
         {
-            // на самом деле самое страшное в этом ковырянии в Identity - 
-            // ожидание, пока откроются либы
-            
             var jwtSettings = JwtSettings.Value;
             
             var user = await userManager.FindByEmailAsync(login.Email);
@@ -149,8 +143,6 @@ public static class CustomIdentityApiExtension
                 Path = "/"
             });
             
-            // я понимаю, что выдавать токены в явном виде - практика ужаснейшая.
-            // если бы этот код использовался в "реальных условиях" - это стоило бы удалить 100%
             return TypedResults.Ok(new
             {
                 userId = user.Id,
