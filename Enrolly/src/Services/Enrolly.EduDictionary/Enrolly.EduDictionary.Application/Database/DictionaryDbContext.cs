@@ -10,8 +10,6 @@ namespace Enrolly.EduDictionary.Application.Database;
 public class DictionaryDbContext(DbContextOptions<DictionaryDbContext> options) 
     : DbContext(options)
 {
-    //public DictionaryDbContext(DbContextOptions<DictionaryDbContext> options) : this(options, null) { }
-
     public DbSet<ImportSummary> Imports { get; set; }
     public DbSet<DocumentType> DocumentTypes { get; set; }
     public DbSet<EducationLevel> EducationLevels { get; set; }
