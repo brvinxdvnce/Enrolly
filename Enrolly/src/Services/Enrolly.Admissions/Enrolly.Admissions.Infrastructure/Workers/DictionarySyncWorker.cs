@@ -159,7 +159,7 @@ public class DictionarySyncWorker : BackgroundService
 
         while (!ct.IsCancellationRequested)
         {
-            var pagedDtos = await client.GetFromJsonAsync<PagedResponce<Program>>(
+            var pagedDtos = await client.GetFromJsonAsync<PagedResponse<Program>>(
                 $"api/v1/dictionary/programs?page={page}&pageSize={pageSize}", ct);
 
             var dtos = pagedDtos.Content.ToList();

@@ -32,7 +32,7 @@ public class AdmissionService : IAdmissionService
                 admissions.Select(a => _admissionMapper.ToViewDto(a)));
     }
 
-    public async Task<Result<PagedResponce<AdmissionViewDto>>> GetAdmissions(
+    public async Task<Result<PagedResponse<AdmissionViewDto>>> GetAdmissions(
         string? applicantName,
         string? program,
         string? faculty,
@@ -45,7 +45,7 @@ public class AdmissionService : IAdmissionService
     {
         var result = await _admissionRepository.GetMany(applicantName, program, faculty, status, isManaged, managerId, lastUpdateSortDirection, page, pageSize); 
         return result.Map(pagedResponse =>
-            new PagedResponce<AdmissionViewDto>() {
+            new PagedResponse<AdmissionViewDto>() {
                 Content = pagedResponse.Content.Select(_admissionMapper.ToViewDto).ToList(),
                 TotalCount = pagedResponse.TotalCount,
                 PageNumber = pagedResponse.PageNumber,

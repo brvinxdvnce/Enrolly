@@ -39,7 +39,7 @@ public class AdmissionRepository : IAdmissionRepository
         return Result.Success<ICollection<Admission>>(admissions);
     }
 
-    public async Task<Result<PagedResponce<Admission>>> GetMany(
+    public async Task<Result<PagedResponse<Admission>>> GetMany(
         string? applicantName, 
         string? program,
         string? faculty,
@@ -96,7 +96,7 @@ public class AdmissionRepository : IAdmissionRepository
         
         var materializedAdmissions = await admissions.ToListAsync();
         
-        PagedResponce<Admission> pagedResponce = new PagedResponce<Admission>()
+        PagedResponse<Admission> pagedResponse = new PagedResponse<Admission>()
         {
             Content = materializedAdmissions,
             TotalCount = filteredAdmissionsCount,
@@ -105,7 +105,7 @@ public class AdmissionRepository : IAdmissionRepository
             PagesCount = (int) Math.Ceiling( (double) filteredAdmissionsCount / pageSize )
         };
         
-        return Result.Success(pagedResponce);
+        return Result.Success(pagedResponse);
     }
 
     public async Task<Result<Guid>> Add(Admission admission)

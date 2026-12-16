@@ -9,7 +9,7 @@ namespace Enrolly.Admissions.Domain.Repositories;
 public interface IAdmissionRepository
 {
     public Task<Result<ICollection<Admission>>> GetByApplicantId(Guid userId); 
-    public Task<Result<PagedResponce<Admission>>> GetMany(
+    public Task<Result<PagedResponse<Admission>>> GetMany(
         string? applicantName,
         string? program,
         string? faculty,

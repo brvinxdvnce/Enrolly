@@ -28,7 +28,7 @@ public class ProgramRepository : IProgramRepository
                         p.Id == id));
     }
 
-    public async Task<PagedResponce<ProgramDto>> GetPrograms(
+    public async Task<PagedResponse<ProgramDto>> GetPrograms(
         Guid? facultyId,
         int? educationLevelId,
         string? educationForm,
@@ -68,7 +68,7 @@ public class ProgramRepository : IProgramRepository
         
         programs  = programs.Skip((page - 1) * pageSize).Take(pageSize);
         
-        return new PagedResponce<ProgramDto>()
+        return new PagedResponse<ProgramDto>()
         {
             Content = _mapper.ToDtos(await programs.ToListAsync()).ToList(),
             PageNumber = page,

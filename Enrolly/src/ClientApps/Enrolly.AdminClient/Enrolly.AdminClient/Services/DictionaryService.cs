@@ -21,7 +21,7 @@ public class DictionaryService
     public async Task<List<DocumentType>> GetDocumentTypesAsync() =>
         await _http.GetFromJsonAsync<List<DocumentType>>("/api/v1/dictionary/doctypes") ?? [];
     
-    public async Task<PagedResponce<Enrolly.AdminClient.Models.Models.Program>?> GetProgramsAsync(
+    public async Task<PagedResponse<Enrolly.AdminClient.Models.Models.Program>?> GetProgramsAsync(
         Guid? facultyId = null,
         int? educationLevelId = null,
         string? educationForm = null,
@@ -42,7 +42,7 @@ public class DictionaryService
         parts.Add($"pageSize={pageSize}");
         var query = "?" + string.Join("&", parts);
  
-        return await _http.GetFromJsonAsync<PagedResponce<Enrolly.AdminClient.Models.Models.Program>>(
+        return await _http.GetFromJsonAsync<PagedResponse<Enrolly.AdminClient.Models.Models.Program>>(
             $"/api/v1/dictionary/programs{query}");
     }
 }

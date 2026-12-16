@@ -5,7 +5,7 @@ namespace Enrolly.AdminClient.Models.ViewModels;
 
 public class ProgramsViewModel
 {
-    public PagedResponce<Enrolly.AdminClient.Models.Models.Program>? Programs { get; set; }
+    public PagedResponse<Enrolly.AdminClient.Models.Models.Program>? Programs { get; set; }
     public List<Faculty> Faculties { get; set; } = [];
     public List<EducationLevel> EducationLevels { get; set; } = [];
  

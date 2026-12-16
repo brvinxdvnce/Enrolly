@@ -6,7 +6,7 @@ namespace Enrolly.EduDictionary.Domain.Repositories;
 
 public interface IProgramRepository
 {
-    Task<PagedResponce<ProgramDto>> GetPrograms(
+    Task<PagedResponse<ProgramDto>> GetPrograms(
         Guid? facultyId,
         int? educationLevelId,
         string? educationForm,

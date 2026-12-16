@@ -1,6 +1,6 @@
 ﻿namespace Enrolly.Shared.Logging;
 
-public class PagedResponce <T>
+public class PagedResponse <T>
 {
     public IEnumerable<T> Content { get; set; }
     public int PageNumber { get; set; }
