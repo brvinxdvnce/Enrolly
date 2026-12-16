@@ -78,23 +78,7 @@ public class AdmissionService : IAdmissionService
 
     public async Task<Result> ChangeAdmissionStatus(Guid admissionId, AdmissionStatus status)
     {
-        //if (status != AdmissionStatus.Closed) 
         return await _admissionRepository.ChangeAdmissionStatus(admissionId, status);
-
-        /*return await _admissionRepository.GetById(admissionId)
-            .Bind(async admission => await _applicantRepository.GetById(admission.ApplicantId)
-                .Map(applicant => (admission, applicant)))
-            .Tap(pair =>
-            {
-                pair.applicant.AddEvent(new AdmissionStatusClosedEvent(
-                    pair.admission.ApplicantId,
-                    pair.admission.Id,
-                    pair.applicant.Email,
-                    pair.applicant.Name
-                ));
-            })
-            .Bind(async pair => await _applicantRepository.Update(pair.applicant))
-            .Bind(async _ => await _admissionRepository.ChangeAdmissionStatus(admissionId, status));*/
     }
 
     public async Task<Result> DeleteAdmission(Guid admissionId)
