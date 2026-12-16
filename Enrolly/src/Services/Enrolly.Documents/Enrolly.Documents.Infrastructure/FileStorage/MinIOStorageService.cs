@@ -81,11 +81,6 @@ public class MinIOStorageService : IFileStorageService
         }
     }
 
-    public Task<string> GetPresignedUriAsync(string uri, string bucketName, CancellationToken ct = default)
-    {
-        throw new NotImplementedException();
-    }
-
     public async Task<bool> DeleteFileAsync(
         string fileName,
         string bucketName,
