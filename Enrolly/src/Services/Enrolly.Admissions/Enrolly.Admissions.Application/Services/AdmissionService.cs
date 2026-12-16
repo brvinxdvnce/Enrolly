@@ -5,6 +5,7 @@ using Enrolly.Admissions.Application.Mappers;
 using Enrolly.Admissions.Domain.Entities;
 using Enrolly.Admissions.Domain.Enums;
 using Enrolly.Admissions.Domain.Repositories;
+using Enrolly.Admissions.Domain.Repositories.Contracts;
 using Enrolly.Contracts.Events.Events.Admissions;
 using Enrolly.Shared.Logging;
 using Enrolly.Shared.Logging.Utils.Enums;
@@ -32,18 +33,9 @@ public class AdmissionService : IAdmissionService
                 admissions.Select(a => _admissionMapper.ToViewDto(a)));
     }
 
-    public async Task<Result<PagedResponse<AdmissionViewDto>>> GetAdmissions(
-        string? applicantName,
-        string? program,
-        string? faculty,
-        AdmissionStatus? status,
-        bool? isManaged,
-        Guid? managerId,
-        OrderDirection? lastUpdateSortDirection,
-        int page,
-        int pageSize)
+    public async Task<Result<PagedResponse<AdmissionViewDto>>> GetAdmissions(AdmissionsQuery query)
     {
-        var result = await _admissionRepository.GetMany(applicantName, program, faculty, status, isManaged, managerId, lastUpdateSortDirection, page, pageSize); 
+        var result = await _admissionRepository.GetMany(query); 
         return result.Map(pagedResponse =>
             new PagedResponse<AdmissionViewDto>() {
                 Content = pagedResponse.Content.Select(_admissionMapper.ToViewDto).ToList(),

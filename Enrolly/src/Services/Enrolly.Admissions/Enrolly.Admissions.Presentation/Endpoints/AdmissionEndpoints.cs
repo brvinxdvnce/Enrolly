@@ -2,6 +2,7 @@
 using Enrolly.Admissions.Application.Abstractions.Services;
 using Enrolly.Admissions.Application.DTOs;
 using Enrolly.Admissions.Domain.Enums;
+using Enrolly.Admissions.Domain.Repositories.Contracts;
 using Enrolly.Admissions.Presentation.Extensions;
 using Enrolly.Admissions.Presentation.ResultUtils;
 using Enrolly.Shared.Logging.Utils.Enums;
@@ -91,7 +92,17 @@ public static class AdmissionEndpoints
         [FromQuery] int pageSize = 10
     )
     {
-        var result = await admissionService.GetAdmissions(applicantName, program, faculty, status, isManaged, managerId, lastUpdateSortDirection, page, pageSize);
+        var result = await admissionService.GetAdmissions(
+            new AdmissionsQuery(
+                applicantName,
+                program,
+                faculty,
+                status,
+                isManaged,
+                managerId,
+                lastUpdateSortDirection,
+                page,
+                pageSize));
         return result.ToActionResult();
     }
 

@@ -3,6 +3,7 @@ using CSharpFunctionalExtensions;
 using Enrolly.Admissions.Domain.Entities;
 using Enrolly.Admissions.Domain.Enums;
 using Enrolly.Admissions.Domain.Repositories;
+using Enrolly.Admissions.Domain.Repositories.Contracts;
 using Enrolly.Admissions.Infrastructure.Database;
 using Enrolly.Contracts.Events.Events.Admissions;
 using Enrolly.Shared.Logging;
@@ -39,16 +40,7 @@ public class AdmissionRepository : IAdmissionRepository
         return Result.Success<ICollection<Admission>>(admissions);
     }
 
-    public async Task<Result<PagedResponse<Admission>>> GetMany(
-        string? applicantName, 
-        string? program,
-        string? faculty,
-        AdmissionStatus? status, 
-        bool? isManaged,
-        Guid? managerId,
-        OrderDirection? lastUpdateSortDirection, 
-        int page,
-        int pageSize)
+    public async Task<Result<PagedResponse<Admission>>> GetMany(AdmissionsQuery query)
     {
         var admissions = 
             _dbContext.Admissions
@@ -59,31 +51,31 @@ public class AdmissionRepository : IAdmissionRepository
                 .ThenInclude(p => p.Faculty)
                 .AsQueryable();
 
-        if (applicantName is not null)
-            admissions = admissions.Where(a => a.Applicant.Name.Contains(applicantName));
+        if (query.ApplicantName is not null)
+            admissions = admissions.Where(a => a.Applicant.Name.Contains(query.ApplicantName));
         
-        if (program is not null)
+        if (query.Program is not null)
             admissions = admissions.Where(a =>
                 a.Programs.Any(p =>
-                    p.Program.Name.Contains(program)));
+                    p.Program.Name.Contains(query.Program)));
         
-        if (faculty is not null)
+        if (query.Faculty is not null)
             admissions = admissions.Where(a => 
                 a.Programs.Any(p => 
-                    p.Program.Faculty.Name.Contains(faculty)));
+                    p.Program.Faculty.Name.Contains(query.Faculty)));
         
-        if (status is not null)
-            admissions = admissions.Where(a => a.AdmissionStatus == status);
+        if (query.Status is not null)
+            admissions = admissions.Where(a => a.AdmissionStatus == query.Status);
 
-        if (isManaged is not null)
+        if (query.IsManaged is not null)
             admissions = admissions.Where(a => a.ManagerId != null);
         
-        if (managerId is not null)
-            admissions = admissions.Where(a => a.ManagerId == managerId);
+        if (query.ManagerId is not null)
+            admissions = admissions.Where(a => a.ManagerId == query.ManagerId);
 
-        if (lastUpdateSortDirection is not null)
+        if (query.LastUpdateSortDirection is not null)
         {
-            if (lastUpdateSortDirection == OrderDirection.Ascending)
+            if (query.LastUpdateSortDirection == OrderDirection.Ascending)
                 admissions = admissions.OrderBy(a => a.LastUpdateTime);
             else admissions = admissions.OrderByDescending(a => a.LastUpdateTime);
         }
@@ -91,8 +83,8 @@ public class AdmissionRepository : IAdmissionRepository
         var filteredAdmissionsCount = await admissions.CountAsync();
         
         admissions = admissions
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize);
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize);
         
         var materializedAdmissions = await admissions.ToListAsync();
         
@@ -100,9 +92,9 @@ public class AdmissionRepository : IAdmissionRepository
         {
             Content = materializedAdmissions,
             TotalCount = filteredAdmissionsCount,
-            PageNumber = page,
-            PageSize = pageSize,
-            PagesCount = (int) Math.Ceiling( (double) filteredAdmissionsCount / pageSize )
+            PageNumber = query.Page,
+            PageSize = query.PageSize,
+            PagesCount = (int) Math.Ceiling( (double) filteredAdmissionsCount / query.PageSize )
         };
         
         return Result.Success(pagedResponse);
