@@ -459,7 +459,7 @@ public class ExternalDataCollector : IExternalDataCollector
         
         while (true)
         {
-            var remoteRawData = await httpClient.GetFromJsonAsync<KreoProgramResponceDto>(
+            var remoteRawData = await httpClient.GetFromJsonAsync<KreoProgramResponseDto>(
                 $"https://1c-mockup.kreosoft.space/api/dictionary/programs?page={page}&size={size}",
                 cancellationToken);
 

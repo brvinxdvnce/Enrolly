@@ -1,6 +1,6 @@
 ﻿namespace DictionaryWorker.DTOs;
 
-public class KreoProgramResponceDto
+public class KreoProgramResponseDto
 {
     public List<ProgramDto> Programs { get; set; }
     public Pagination Pagination { get; set; }
