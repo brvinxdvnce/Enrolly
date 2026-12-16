@@ -1,24 +1,29 @@
+using Enrolly.AdminClient;
 using Enrolly.AdminClient.Services;
 using Enrolly.Shared.Logging.Logging;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddObservability();
+
+builder.Services.Configure<ServicesSettings>(
+    builder.Configuration.GetSection(ServicesSettings.SectionName));
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddTransient<JwtCookieHandler>();
 
-builder.Services.AddHttpClient<DictionaryService>(client => {
-    client.BaseAddress = new Uri(builder.Configuration["Services:Dictionary"] ?? "http://localhost:5075");
+builder.Services.AddHttpClient<DictionaryService>((sp, client) => {
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ServicesSettings>>().Value.Dictionary);
 }).AddHttpMessageHandler<JwtCookieHandler>();
 
-builder.Services.AddHttpClient<ImportsService>(client => {
-    client.BaseAddress = new Uri(builder.Configuration["Services:Dictionary"] ?? "http://localhost:5075");
+builder.Services.AddHttpClient<ImportsService>((sp, client) => {
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ServicesSettings>>().Value.Dictionary);
 }).AddHttpMessageHandler<JwtCookieHandler>();
 
-builder.Services.AddHttpClient<AccountsService>(client => {
-    client.BaseAddress = new Uri(builder.Configuration["Services:Accounts"] ?? "http://localhost:5204");
+builder.Services.AddHttpClient<AccountsService>((sp, client) => {
+    client.BaseAddress = new Uri(sp.GetRequiredService<IOptions<ServicesSettings>>().Value.Accounts);
 });
 
 var app = builder.Build();
