@@ -27,14 +27,4 @@ public class FacultyRepository : IFacultyRepository
                 .ToListAsync())
             .ToList();
     }
-
-    public async Task<FacultyDto> GetFacultyById(Guid id)
-    {
-        return _mapper.ToDto(
-            await _dbContext.Faculties
-                .Where(x => x.RelevanceStatus == RelevanceStatus.Active)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(f =>
-                    f.Id == id));
-    }
 }
