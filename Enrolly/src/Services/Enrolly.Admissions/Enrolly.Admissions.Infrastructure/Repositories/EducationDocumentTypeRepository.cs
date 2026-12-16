@@ -19,7 +19,7 @@ public class EducationDocumentTypeRepository : IEducationDocumentTypeRepository
     public async Task<Result> Add(EducationDocumentType documentType)
     {
         var exists = await _dbContext.DocumentTypes.AnyAsync(x => x.Id == documentType.Id);
-        if (exists) return Result.Failure(ResultError.Conflict($"Document Type with Id {documentType.Id} already exists"));
+        if (exists) return Result.Failure(ResultResponse.Conflict($"Document Type with Id {documentType.Id} already exists"));
         
         _dbContext.ChangeTracker.Clear();
         /*var nextEduLevels = await _dbContext.EducationLevels
@@ -47,7 +47,7 @@ public class EducationDocumentTypeRepository : IEducationDocumentTypeRepository
             .FirstOrDefaultAsync(x => x.Id == documentTypeId);
 
         return Result.SuccessIf(doc is not null, doc!,
-            ResultError.NotFound("Document type not found"));
+            ResultResponse.NotFound("Document type not found"));
     }
 
     public async Task<Result> DeleteById(Guid documentTypeId)
@@ -56,7 +56,7 @@ public class EducationDocumentTypeRepository : IEducationDocumentTypeRepository
             .FirstOrDefaultAsync(d => d.Id == documentTypeId);
 
         return await Result.SuccessIf(documentType is not null, documentType!,
-                ResultError.NotFound($"Document type with Id {documentTypeId} does not exist."))
+                ResultResponse.NotFound($"Document type with Id {documentTypeId} does not exist."))
             .Tap(doc => _dbContext.DocumentTypes.Remove(doc))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());

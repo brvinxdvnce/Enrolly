@@ -33,9 +33,9 @@ public class AdmissionProgramService : IAdmissionProgramService
     {
         return await _admissionRepository.GetById(admissionId)
             .Ensure(admission => admission.AdmissionStatus != AdmissionStatus.Closed,
-                ResultError.Forbidden())
+                ResultResponse.Forbidden())
             .Ensure(admission => admission.Programs.Count() < _admissionSettings.MaxProgramsPerAdmission,
-                ResultError.Conflict("The maximum number of programs in the admission has been reached"))
+                ResultResponse.Conflict("The maximum number of programs in the admission has been reached"))
             .Bind(async admission =>
                 await _admissionProgramRepository.Add(
                     admissionId,
@@ -51,7 +51,7 @@ public class AdmissionProgramService : IAdmissionProgramService
     {
         return await _admissionRepository.GetById(admissionId)
             .Ensure(admission => admission.AdmissionStatus != AdmissionStatus.Closed,
-                ResultError.Forbidden())
+                ResultResponse.Forbidden())
             .Bind(async _ =>
                 await _admissionProgramRepository.RemoveById(admissionId, programId));
     }
@@ -60,7 +60,7 @@ public class AdmissionProgramService : IAdmissionProgramService
     {
         return await _admissionRepository.GetById(admissionId)
             .Ensure(admission => admission.AdmissionStatus != AdmissionStatus.Closed,
-                ResultError.Forbidden())
+                ResultResponse.Forbidden())
             .Bind(async admission =>
                 await _admissionProgramRepository.ChangeProgramPriority(
                     admissionId,

@@ -113,12 +113,12 @@ public class AdmissionRepository : IAdmissionRepository
         var exists = await _dbContext.Admissions
             .AnyAsync(a => a.Id == admission.Id);
         if (exists) return Result.Failure<Guid>(
-            ResultError.Conflict("Admission already exists"));
+            ResultResponse.Conflict("Admission already exists"));
         
         var user = await _dbContext.Applicants
            .FirstOrDefaultAsync(u => u.Id == admission.ApplicantId);
         if (user is null) return Result.Failure<Guid>(
-            ResultError.NotFound("Applicant not found"));
+            ResultResponse.NotFound("Applicant not found"));
 
         _dbContext.Admissions.Add(admission);
         //user.Admissions.Add(admission);
@@ -136,7 +136,7 @@ public class AdmissionRepository : IAdmissionRepository
             .FirstOrDefaultAsync(a => a.Id == id);
 
         return Result.SuccessIf(admission is not null, admission!,
-            ResultError.NotFound($"Admissions with id {id} not found"));
+            ResultResponse.NotFound($"Admissions with id {id} not found"));
     }
 
     public async Task<Result> DeleteById(Guid id)
@@ -144,7 +144,7 @@ public class AdmissionRepository : IAdmissionRepository
         var admission = await _dbContext.Admissions.FirstOrDefaultAsync(a => a.Id == id);
 
         if (admission is null) return Result.Failure(
-            ResultError.NotFound($"Admissions with id {id} not found"));
+            ResultResponse.NotFound($"Admissions with id {id} not found"));
         
         _dbContext.Admissions.Remove(admission);
         await  _dbContext.SaveChangesAsync();
@@ -158,23 +158,23 @@ public class AdmissionRepository : IAdmissionRepository
             .FirstOrDefaultAsync(a => a.Id == admissionId);
         
         if (admission is null) return Result.Failure(
-            ResultError.NotFound($"Admission with id {admissionId} not found"));
+            ResultResponse.NotFound($"Admission with id {admissionId} not found"));
 
         var applicant = await _dbContext.Applicants
             .FirstOrDefaultAsync(a => a.Id == admission.ApplicantId);
         if (applicant is null) return Result.Failure(
-            ResultError.NotFound($"Applicant with id {admission.ApplicantId} not found"));
+            ResultResponse.NotFound($"Applicant with id {admission.ApplicantId} not found"));
         
         var manager = await _dbContext.Managers
             .FirstOrDefaultAsync(m => m.Id == managerId);
         if (manager is null) return Result.Failure(
-            ResultError.NotFound($"Manager with id {managerId} not found"));
+            ResultResponse.NotFound($"Manager with id {managerId} not found"));
         
         return await Result
             .SuccessIf(admission is not null, 
-                ResultError.NotFound($"Admissions with id {admissionId} not found"))
+                ResultResponse.NotFound($"Admissions with id {admissionId} not found"))
             .Ensure(() => admission!.ManagerId == null,
-                ResultError.Conflict("Admission already had a manager"))
+                ResultResponse.Conflict("Admission already had a manager"))
             .Tap(() => admission!.ManagerId = managerId)
             .Tap(() => admission!.LastUpdateTime = DateTime.UtcNow)
             .Tap(() => admission.AddEvent(
@@ -195,21 +195,21 @@ public class AdmissionRepository : IAdmissionRepository
         var admission = await _dbContext.Admissions
             .FirstOrDefaultAsync(a => a.Id == admissionId);
         if (admission is null) return Result.Failure(
-            ResultError.NotFound($"Admissions with id {admissionId} not found"));
+            ResultResponse.NotFound($"Admissions with id {admissionId} not found"));
         
         var applicant = await _dbContext.Applicants
             .FirstOrDefaultAsync(a => a.Id == admission.ApplicantId);
         if (applicant is null) return Result.Failure(
-            ResultError.NotFound($"Applicant with id {admission.ApplicantId} not found"));
+            ResultResponse.NotFound($"Applicant with id {admission.ApplicantId} not found"));
         
         var manager = await _dbContext.Managers
             .FirstOrDefaultAsync(m  => m.Id == admission.ManagerId);
         if (manager is null) return Result.Failure(
-            ResultError.NotFound($"Manager with id {admission.ManagerId} not found"));
+            ResultResponse.NotFound($"Manager with id {admission.ManagerId} not found"));
         
         return await Result
             .SuccessIf(admission is not null,
-                ResultError.NotFound($"Admissions with id {admissionId} not found"))
+                ResultResponse.NotFound($"Admissions with id {admissionId} not found"))
             .Tap(() => admission!.ManagerId = null)
             .Tap(() => admission!.LastUpdateTime = DateTime.UtcNow)
             .Tap(() => admission.AddEvent(
@@ -231,14 +231,14 @@ public class AdmissionRepository : IAdmissionRepository
         
         if (admission is null) 
             return Result.Failure<Applicant>(
-                ResultError.NotFound("Admission not found"));
+                ResultResponse.NotFound("Admission not found"));
         
         var applicant = await _dbContext.Applicants
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == admission.ApplicantId);
         
         return Result.SuccessIf(applicant is not null, applicant!, 
-            ResultError.NotFound("Applicant not found"));
+            ResultResponse.NotFound("Applicant not found"));
     }
 
     public async Task<Result> ChangeAdmissionStatus(Guid admissionId, AdmissionStatus status)
@@ -246,7 +246,7 @@ public class AdmissionRepository : IAdmissionRepository
         var admission = await _dbContext.Admissions
             .FirstOrDefaultAsync(a => a.Id == admissionId);
         if (admission is null) return Result.Failure(
-            ResultError.NotFound($"Admission with id {admissionId} not found"));
+            ResultResponse.NotFound($"Admission with id {admissionId} not found"));
 
         if (admission.AdmissionStatus == status)
             return Result.Success();
@@ -269,7 +269,7 @@ public class AdmissionRepository : IAdmissionRepository
                 admission.ApplicantId, admission.Id, applicant.Email, applicant.Name));
         
         return await Result.SuccessIf(admission is not null, 
-            ResultError.NotFound("Admission not found"))
+            ResultResponse.NotFound("Admission not found"))
             .Tap(() => admission!.AdmissionStatus = status)
             .Tap(() => admission!.LastUpdateTime = DateTime.UtcNow)
             .Tap(async () => await _dbContext.SaveChangesAsync());

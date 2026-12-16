@@ -22,7 +22,7 @@ public class EducationDocumentRepository : IDocumentRepository
             .FirstOrDefaultAsync(a => a.Id == document.UserId);
         
         return await Result.SuccessIf(applicant is not null, applicant!, 
-            ResultError.NotFound("Applicant not found"))
+            ResultResponse.NotFound("Applicant not found"))
             .Tap(a => a.Documents.Add(document))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());
@@ -34,7 +34,7 @@ public class EducationDocumentRepository : IDocumentRepository
             .FirstOrDefaultAsync(d => d.DocumentId == documentId);
 
         return await Result.SuccessIf(documentInDb is not null, documentInDb!,
-                ResultError.NotFound("Document not found"))
+                ResultResponse.NotFound("Document not found"))
             .Tap(_ => _dbContext.Documents.Remove(documentInDb))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_  => Result.Success()) ;

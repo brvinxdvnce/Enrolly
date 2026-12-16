@@ -22,7 +22,7 @@ public class ApplicantRepository : IApplicantRepository
             .AnyAsync(a => a.Id == applicant.Id);
 
         return await Result.SuccessIf(!exists, applicant,
-                ResultError.Conflict($"Applicant with Id {applicant.Id} already exists"))
+                ResultResponse.Conflict($"Applicant with Id {applicant.Id} already exists"))
             .Tap(async app => await _dbContext.Applicants.AddAsync(app))
             .Tap(async app => await _dbContext.SaveChangesAsync())
             .Bind(app => Result.Success(app.Id));
@@ -34,7 +34,7 @@ public class ApplicantRepository : IApplicantRepository
             .FirstOrDefaultAsync(a => a.Id == applicantId);
 
         return Result.SuccessIf(applicant is not null, applicant!,
-            ResultError.NotFound($"Applicant with Id {applicantId} not found."));
+            ResultResponse.NotFound($"Applicant with Id {applicantId} not found."));
     }
 
     public async Task<Result> Update(Applicant applicant)
@@ -43,7 +43,7 @@ public class ApplicantRepository : IApplicantRepository
         {
             _dbContext.Applicants.Update(applicant);
             await _dbContext.SaveChangesAsync();
-        }, ex => ResultError.Internal(ex.Message));
+        }, ex => ResultResponse.Internal(ex.Message));
     }
 
     public async Task<Result> DeleteById(Guid applicantId)
@@ -52,7 +52,7 @@ public class ApplicantRepository : IApplicantRepository
             .FirstOrDefaultAsync(a => a.Id == applicantId);
 
         return await Result.SuccessIf(applicant is not null, applicant!,
-            ResultError.NotFound($"Applicant with Id {applicantId} not found."))
+            ResultResponse.NotFound($"Applicant with Id {applicantId} not found."))
             .Tap(app => _dbContext.Applicants.Remove(app))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());
@@ -66,6 +66,6 @@ public class ApplicantRepository : IApplicantRepository
         return existsActive
             ? Result.Success()
             : Result.Failure(
-                ResultError.NotFound($"Applicant with Id {applicantId} and active admission not found."));
+                ResultResponse.NotFound($"Applicant with Id {applicantId} and active admission not found."));
     }
 }

@@ -22,7 +22,7 @@ public class PassportRepositoryV2 : IPassportRepositoryV2
             .FirstOrDefaultAsync(p => p.Id == applicantId);
 
         return Result.SuccessIf(passport is not null, passport!,
-            ResultError.NotFound($"Passport with Id {applicantId} not found."));
+            ResultResponse.NotFound($"Passport with Id {applicantId} not found."));
     }
 
     public async Task<Result<Guid>> CreateAsync(Passport passport)
@@ -31,7 +31,7 @@ public class PassportRepositoryV2 : IPassportRepositoryV2
             .AnyAsync(p => p.Id == passport.Id);
 
         return await Result.SuccessIf(!exists, passport,
-                ResultError.Conflict("Passport already exists"))
+                ResultResponse.Conflict("Passport already exists"))
             .Tap(p => _dbContext.Passports.Add(passport))
             .Tap(async p => await _dbContext.SaveChangesAsync())
             .Bind(p => Result.Success(p.Id));
@@ -43,7 +43,7 @@ public class PassportRepositoryV2 : IPassportRepositoryV2
         {
             _dbContext.Passports.Update(passport);
             await _dbContext.SaveChangesAsync();
-        }, ex => ResultError.Internal(ex.Message));
+        }, ex => ResultResponse.Internal(ex.Message));
     }
 
     public async Task<Result> DeleteAsync(Guid applicantId)
@@ -52,7 +52,7 @@ public class PassportRepositoryV2 : IPassportRepositoryV2
             .FirstOrDefaultAsync(p => p.Id == applicantId);
 
         return await Result.SuccessIf(passport is not null, passport!,
-            ResultError.NotFound())
+            ResultResponse.NotFound())
             .Tap(p => _dbContext.Remove(p))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());

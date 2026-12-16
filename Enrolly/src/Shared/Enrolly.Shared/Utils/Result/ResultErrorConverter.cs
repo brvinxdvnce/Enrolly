@@ -8,7 +8,7 @@ public static class ResultErrorConverter
     public static IResult ToActionResult(this CSharpFunctionalExtensions.Result result)
     {
         if (result.IsSuccess
-            || (result.IsFailure && result.Error.StartsWith(ResultError.Ok())))
+            || (result.IsFailure && result.Error.StartsWith(ResultResponse.Ok())))
             return Results.NoContent();
         
         return MapFailure(result.Error);
@@ -17,7 +17,7 @@ public static class ResultErrorConverter
     public static IResult ToActionResult<T>(this CSharpFunctionalExtensions.Result<T> result)
     {
         if (result.IsSuccess
-            || (result.IsFailure && result.Error.StartsWith(ResultError.Ok())))
+            || (result.IsFailure && result.Error.StartsWith(ResultResponse.Ok())))
             return Results.Ok(result.Value);
 
         return MapFailure(result.Error);
@@ -25,13 +25,13 @@ public static class ResultErrorConverter
 
     private static IResult MapFailure(string error)
     {
-        if (error.StartsWith(ResultError.Conflict()))
+        if (error.StartsWith(ResultResponse.Conflict()))
             return Results.Conflict(error);
             
-        if (error.StartsWith(ResultError.NotFound()))
+        if (error.StartsWith(ResultResponse.NotFound()))
             return Results.NotFound(error);
 
-        if (error.StartsWith(ResultError.Forbidden()))
+        if (error.StartsWith(ResultResponse.Forbidden()))
             return Results.Forbid();
         
         return Results.BadRequest();

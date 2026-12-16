@@ -23,7 +23,7 @@ public class EducationLevelRepository : IEducationLevelRepository
             .FirstOrDefaultAsync(el => el.Id == educationLevel.Id);
 
         return await Result.SuccessIf(eduLevelInDb is null, educationLevel, 
-            ResultError.Conflict("Education Level already exists"))
+            ResultResponse.Conflict("Education Level already exists"))
             .Tap(async edulevel => await _dbContext.EducationLevels.AddAsync(educationLevel))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ =>  Result.Success());
@@ -34,7 +34,7 @@ public class EducationLevelRepository : IEducationLevelRepository
         var exists = await _dbContext.EducationLevels.AnyAsync(el => el.Id == educationLevel.Id);
 
         return await Result.SuccessIf(exists, educationLevel,
-                ResultError.NotFound($"Education Level with id {educationLevel.Id} not found"))
+                ResultResponse.NotFound($"Education Level with id {educationLevel.Id} not found"))
             .BindTry(async el =>
             {
                 _dbContext.EducationLevels.Update(el);
@@ -50,7 +50,7 @@ public class EducationLevelRepository : IEducationLevelRepository
             .FirstOrDefaultAsync(el => el.Id == id);
 
         return Result.SuccessIf(educationLevel is null, educationLevel!, 
-            ResultError.NotFound("Education Level not found"));
+            ResultResponse.NotFound("Education Level not found"));
     }
 
     public async Task<Result> DeleteById(int id)
@@ -59,7 +59,7 @@ public class EducationLevelRepository : IEducationLevelRepository
             .FirstOrDefaultAsync(el => el.Id == id);
 
         return await Result.SuccessIf(educationLevel is not null, educationLevel!,
-                ResultError.NotFound("Education Level not found"))
+                ResultResponse.NotFound("Education Level not found"))
             .Tap(_ => _dbContext.EducationLevels.Remove(educationLevel))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());

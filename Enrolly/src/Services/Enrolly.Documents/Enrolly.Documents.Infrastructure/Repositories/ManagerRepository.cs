@@ -19,7 +19,7 @@ public class ManagerRepository : IManagerRepository
             .AnyAsync(m => m.Id == manager.Id);
 
         return await Result.SuccessIf(!exists, manager,
-                ResultError.Conflict($"Manager with Id {manager.Id} already exists"))
+                ResultResponse.Conflict($"Manager with Id {manager.Id} already exists"))
             .Tap(m => _dbContext.Managers.Add(manager))
             .Tap(async m => await _dbContext.SaveChangesAsync())
             .Bind(m => Result.Success(m.Id));
@@ -31,7 +31,7 @@ public class ManagerRepository : IManagerRepository
             .FirstOrDefaultAsync(m => m.Id == managerId);
 
         return Result.SuccessIf(manager is not null, manager!,
-            ResultError.NotFound($"Manager with Id {managerId} does not exist"));
+            ResultResponse.NotFound($"Manager with Id {managerId} does not exist"));
     }
 
     public async Task<Result> DeleteById(Guid managerId)
@@ -40,7 +40,7 @@ public class ManagerRepository : IManagerRepository
             .FirstOrDefaultAsync(m => m.Id == managerId);
         
         return await Result.SuccessIf(manager is not null, manager!,
-            ResultError.NotFound($"Manager with Id {managerId} does not found."))
+            ResultResponse.NotFound($"Manager with Id {managerId} does not found."))
             .Tap(m => _dbContext.Managers.Remove(m))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());
@@ -52,7 +52,7 @@ public class ManagerRepository : IManagerRepository
         {
             _dbContext.Managers.Update(manager);
             await _dbContext.SaveChangesAsync();
-        }, ex => ResultError.Internal(ex.Message));
+        }, ex => ResultResponse.Internal(ex.Message));
     }
 
     public async Task<Result> ChangeGrade(Guid managerId, ManagerGrade grade)
@@ -61,7 +61,7 @@ public class ManagerRepository : IManagerRepository
             .FirstOrDefaultAsync(m => m.Id == managerId);
         
         return await Result.SuccessIf(manager is not null, manager!,
-            ResultError.NotFound($"Manager with Id {managerId} not found."))
+            ResultResponse.NotFound($"Manager with Id {managerId} not found."))
             .Tap(m => m.Grade = grade)
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(m => Result.Success());

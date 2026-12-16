@@ -28,7 +28,7 @@ public class ManagerAppointmentService : IManagerAppointmentService
     {
         return await _admissionRepository.GetById(admissionId)
             .Ensure(admission => admission.ManagerId is not null,
-                ResultError.Ok("The admission does not have an assigned manager"))
+                ResultResponse.Ok("The admission does not have an assigned manager"))
             .Bind(async admission =>
             {
                 Guid? managerId = admission.ManagerId;

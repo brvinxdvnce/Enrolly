@@ -23,7 +23,7 @@ public class FacultyRepository : IFacultyRepository
             .FirstOrDefaultAsync(f => f.Id == faculty.Id);
 
         return await Result.SuccessIf(facultyInDb is null, faculty,
-                ResultError.Conflict("Faculty already exist"))
+                ResultResponse.Conflict("Faculty already exist"))
             .Tap(_ => _dbContext.Faculties.Add(faculty))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());
@@ -34,7 +34,7 @@ public class FacultyRepository : IFacultyRepository
         var exists = await _dbContext.Faculties.AnyAsync(f => f.Id == faculty.Id);
 
         return await Result.SuccessIf(exists, faculty,
-                ResultError.NotFound($"Faculty with id {faculty.Id} not found"))
+                ResultResponse.NotFound($"Faculty with id {faculty.Id} not found"))
             .BindTry(async f =>
             {
                 _dbContext.Faculties.Update(f);
@@ -48,7 +48,7 @@ public class FacultyRepository : IFacultyRepository
         var faculty = await _dbContext.Faculties.FirstOrDefaultAsync(x => x.Id == id);
 
         return Result.SuccessIf(faculty is not null, faculty!,
-            ResultError.NotFound("Faculty not found"));
+            ResultResponse.NotFound("Faculty not found"));
     }
     
     public async Task<Result> DeleteById(Guid facultyId)
@@ -57,7 +57,7 @@ public class FacultyRepository : IFacultyRepository
             .FirstOrDefaultAsync(f => f.Id == facultyId);
 
         return await Result.SuccessIf(faculty is not null, faculty!, 
-            ResultError.NotFound("Faculty not found"))
+            ResultResponse.NotFound("Faculty not found"))
             .Tap(f => _dbContext.Faculties.Remove(f))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());

@@ -32,7 +32,7 @@ public class ApplicantRepository : IApplicantRepository
         return Result.SuccessIf(
             applicant is not null,
             applicant!,
-            ResultError.NotFound($"Applicant with id {id} not found."));
+            ResultResponse.NotFound($"Applicant with id {id} not found."));
     }
 
     public async Task<Result> DeleteById(Guid id)
@@ -41,7 +41,7 @@ public class ApplicantRepository : IApplicantRepository
         
         return await Result.SuccessIf(
                 applicant is not null, 
-                ResultError.NotFound($"Applicant with id {id} not found."))
+                ResultResponse.NotFound($"Applicant with id {id} not found."))
             .Tap(() => _dbContext.Applicants.Remove(applicant!))
             .Tap(async () => await _dbContext.SaveChangesAsync());
     }
@@ -64,8 +64,8 @@ public class ApplicantRepository : IApplicantRepository
         
         return await Result.SuccessIf(
                 applicant is not null, 
-                ResultError.NotFound($"Applicant with id {applicantId} not found."))
-            .Ensure(() => manager is not null, ResultError.NotFound("Manager not found"))
+                ResultResponse.NotFound($"Applicant with id {applicantId} not found."))
+            .Ensure(() => manager is not null, ResultResponse.NotFound("Manager not found"))
             .Tap(() => applicant!.Managers.Add(manager))
             .Tap(async () => await _dbContext.SaveChangesAsync());
     }
@@ -74,9 +74,9 @@ public class ApplicantRepository : IApplicantRepository
     {
         var applicant = await _dbContext.Applicants.FirstOrDefaultAsync(a => a.Id == applicantId);
         
-        return await Result.SuccessIf(applicant is not null, applicant!, ResultError.NotFound("Applicant not found"))
+        return await Result.SuccessIf(applicant is not null, applicant!, ResultResponse.NotFound("Applicant not found"))
             .Ensure(ap => ap.Managers.Any(m => m.Id == managerId),
-                ResultError.NotFound("Manager not found"))
+                ResultResponse.NotFound("Manager not found"))
             .Tap(ap => ap.Managers.Remove(ap.Managers.First(m => m.Id == managerId)))
             .Tap(async _ => await _dbContext.SaveChangesAsync());
     }

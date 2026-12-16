@@ -33,7 +33,7 @@ public class EducationDocumentRepositoryV2 : IEducationDocumentRepositoryV2
             .FirstOrDefaultAsync(d => d.Id == documentId);
         
         return Result.SuccessIf(document is not null, document!,
-            ResultError.NotFound($"Document with id {documentId} not found"));
+            ResultResponse.NotFound($"Document with id {documentId} not found"));
     }
 
     public async Task<Result<Guid>> CreateAsync(EducationDocument educationDocument)
@@ -42,7 +42,7 @@ public class EducationDocumentRepositoryV2 : IEducationDocumentRepositoryV2
             .AnyAsync(d => d.Id == educationDocument.Id);
 
         return await Result.SuccessIf(!exists, educationDocument,
-            ResultError.Conflict($"Document with id {educationDocument.Id} already exists"))
+            ResultResponse.Conflict($"Document with id {educationDocument.Id} already exists"))
             .Tap(async eduDoc => await _dbContext.Diplomas.AddAsync(eduDoc))
             .Tap(async eduDoc => await _dbContext.SaveChangesAsync())
             .Bind(eduDoc => Result.Success(eduDoc.Id));
@@ -53,7 +53,7 @@ public class EducationDocumentRepositoryV2 : IEducationDocumentRepositoryV2
         return await Result.Try(async () => {
             _dbContext.Diplomas.Update(educationDocument);
             await _dbContext.SaveChangesAsync();
-        }, ex => ResultError.Internal(ex.Message));
+        }, ex => ResultResponse.Internal(ex.Message));
     }
 
     public async Task<Result> DeleteAsync(Guid documentId)
@@ -62,7 +62,7 @@ public class EducationDocumentRepositoryV2 : IEducationDocumentRepositoryV2
             .FirstOrDefaultAsync(d => d.Id == documentId);
         
         return await Result.SuccessIf(document is not null, document!,
-            ResultError.NotFound($"Document with id {documentId} not found"))
+            ResultResponse.NotFound($"Document with id {documentId} not found"))
             .Tap(doc => _dbContext.Diplomas.Remove(doc))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());

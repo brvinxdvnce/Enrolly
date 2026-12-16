@@ -29,7 +29,7 @@ public class ProgramRepository : IProgramRepository
             _dbContext.Attach(program.EducationLevel);*/
         
         return await Result.SuccessIf(!programExists, program!,
-                ResultError.Conflict("Program already exists"))
+                ResultResponse.Conflict("Program already exists"))
             .Tap(async program => await _dbContext.Programs.AddAsync(program))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(program => Result.Success(program.Id));
@@ -40,7 +40,7 @@ public class ProgramRepository : IProgramRepository
         var exists = await _dbContext.Programs.AnyAsync(p => p.Id == program.Id);
 
         return await Result.SuccessIf(exists, program,
-                ResultError.NotFound($"Program with id {program.Id} not found"))
+                ResultResponse.NotFound($"Program with id {program.Id} not found"))
             .BindTry(async p =>
             {
                 p.Faculty = null;
@@ -58,7 +58,7 @@ public class ProgramRepository : IProgramRepository
             .FirstOrDefaultAsync(p => p.Id == id);
 
         return Result.SuccessIf(program is not null, program!,
-            ResultError.NotFound("Program not found"));
+            ResultResponse.NotFound("Program not found"));
     }
 
     public async Task<Result> DeleteById(Guid id)
@@ -67,7 +67,7 @@ public class ProgramRepository : IProgramRepository
             .FirstOrDefaultAsync(p => p.Id == id);
         
         return await Result.SuccessIf(programInDb is not null, programInDb, 
-            ResultError.NotFound("Program not found"))
+            ResultResponse.NotFound("Program not found"))
             .Tap(program => _dbContext.Programs.Remove(program))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_=> Result.Success());

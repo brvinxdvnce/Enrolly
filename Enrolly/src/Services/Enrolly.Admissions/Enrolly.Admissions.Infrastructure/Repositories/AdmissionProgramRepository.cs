@@ -23,15 +23,15 @@ public class AdmissionProgramRepository : IAdmissionProgramRepository
             .FirstOrDefaultAsync(a => a.Id == admissionId);
         
         if (admission is null)
-            return Result.Failure(ResultError.NotFound($"Admission with Id {admissionId} not found"));
+            return Result.Failure(ResultResponse.NotFound($"Admission with Id {admissionId} not found"));
         
         var program = await _dbContext.Programs.FirstOrDefaultAsync(p => p.Id == programId);
         
         if (program is null)
-            return Result.Failure(ResultError.NotFound($"Program with Id {programId} not found"));
+            return Result.Failure(ResultResponse.NotFound($"Program with Id {programId} not found"));
         
         if (admission.Programs.Select(p => p.ProgramId).Contains(programId))
-            return Result.Failure(ResultError.Conflict($"Program with Id {programId} already added to admission"));
+            return Result.Failure(ResultResponse.Conflict($"Program with Id {programId} already added to admission"));
 
         var admissionProgram = new AdmissionProgram(admissionId, programId, programPriority);
         
@@ -54,10 +54,10 @@ public class AdmissionProgramRepository : IAdmissionProgramRepository
             .FirstOrDefaultAsync(a => a.Id == admissionId);
         
         return await Result.SuccessIf(admission is not null,
-            ResultError.NotFound("Admission not found"))
+            ResultResponse.NotFound("Admission not found"))
             .Bind(() => Result.Success(admission!))
             .Ensure(a => a.Programs.Any(p => p.ProgramId == programId),
-                ResultError.NotFound("Program not found in admission"))
+                ResultResponse.NotFound("Program not found in admission"))
             .Tap(a => a.Programs.Remove(a.Programs.First(p => p.ProgramId == programId)))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());
@@ -70,10 +70,10 @@ public class AdmissionProgramRepository : IAdmissionProgramRepository
             .FirstOrDefaultAsync(a => a.Id == admissionId);
 
         return await Result.SuccessIf(admission is not null,
-                ResultError.NotFound("Admission not found"))
+                ResultResponse.NotFound("Admission not found"))
             .Bind(() => Result.Success(admission!))
             .Ensure(a => a.Programs.Any(p => p.ProgramId == programId),
-                ResultError.NotFound("The program has not been added to the application list."))
+                ResultResponse.NotFound("The program has not been added to the application list."))
             .Tap(a => 
                 a.Programs.First(p => 
                     p.ProgramId == programId).Priority = programPriority)

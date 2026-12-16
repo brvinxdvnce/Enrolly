@@ -22,7 +22,7 @@ public class DocumentTypeRepository : IDocumentTypeRepository
             .AnyAsync(edt => edt.Id == documentType.Id);
         
         return await Result.SuccessIf(!exists, documentType,
-            ResultError.Conflict($"Document type with id {documentType.Id} already exist"))
+            ResultResponse.Conflict($"Document type with id {documentType.Id} already exist"))
             .Tap(edt => _dbContext.EducationDocumentTypes.Add(edt))
             .Tap(async _ => await _dbContext.SaveChangesAsync())
             .Bind(_ => Result.Success());
@@ -40,7 +40,7 @@ public class DocumentTypeRepository : IDocumentTypeRepository
             .FirstOrDefaultAsync(edt => edt.Id == documentTypeId);
 
         return Result.SuccessIf(documentType is not null, documentType!,
-            ResultError.NotFound($"Document type with id {documentTypeId} does not exist"));
+            ResultResponse.NotFound($"Document type with id {documentTypeId} does not exist"));
     }
 
     public async Task<Result> DeleteById(Guid documentTypeId)
@@ -49,7 +49,7 @@ public class DocumentTypeRepository : IDocumentTypeRepository
             .FirstOrDefaultAsync(edt => edt.Id == documentTypeId);
         
         return await Result.SuccessIf(documentType is not null, documentType!,
-            ResultError.NotFound($"Document type with id {documentTypeId} does not exist"))
+            ResultResponse.NotFound($"Document type with id {documentTypeId} does not exist"))
             .Tap(doc => _dbContext.EducationDocumentTypes.Remove(doc))
             .Tap(async _ => await _dbContext.SaveChangesAsync());
     }

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Enrolly.Shared.Logging.Utils.Result;
 
-public static class ResultError
+public static class ResultResponse
 {
     public static string Ok(string message = "") => $"OK: {message}";
     public static string Conflict(string message = "") =>  $"Conflict: {message}";
