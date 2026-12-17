@@ -10,4 +10,7 @@ public static class HttpContextExtensions
 
         return Guid.TryParse(raw.ToString(), out value);
     }
+
+    public static bool IsAuthenticated(this HttpContext httpContext) =>
+        httpContext.User.Identity?.IsAuthenticated == true;
 }

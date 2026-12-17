@@ -36,7 +36,7 @@ public class OwnerOrManagerEditAccessFilter : IAsyncActionFilter
 
         if (!authResult.Succeeded)
         {
-            if (!context.HttpContext.User.Identity.IsAuthenticated)
+            if (!context.HttpContext.IsAuthenticated())
                 context.Result = new UnauthorizedResult();
             else context.Result = new ForbidResult();
 
