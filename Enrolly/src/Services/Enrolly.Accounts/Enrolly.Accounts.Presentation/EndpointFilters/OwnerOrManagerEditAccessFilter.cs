@@ -22,7 +22,9 @@ public class OwnerOrManagerEditAccessFilter : IAsyncActionFilter
         ActionExecutingContext context,
         ActionExecutionDelegate next)
     {
-        if (!context.HttpContext.TryGetRouteGuid(HttpContextExtensions.ApplicantIdRouteKey,  out var applicantId))
+        if (!context.HttpContext.TryGetRouteGuid(
+                HttpContextExtensions.ApplicantIdRouteKey, 
+                out var applicantId))
         {
             context.Result = new BadRequestResult();
             return;

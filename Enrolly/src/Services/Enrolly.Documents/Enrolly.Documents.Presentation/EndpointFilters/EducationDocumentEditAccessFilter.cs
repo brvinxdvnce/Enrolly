@@ -1,4 +1,5 @@
 ﻿using Enrolly.Documents.Application.Authorization.Requirements;
+using Enrolly.Shared.Logging;
 using MassTransit.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,8 +22,9 @@ public class EducationDocumentEditAccessFilter : IAsyncActionFilter
     {
         if ((!context.HttpContext.Request.RouteValues.TryGetValue("documentId", out var documentIdObj)
              || !Guid.TryParse(documentIdObj.ToString(), out var documentId))
-             || (!context.HttpContext.Request.RouteValues.TryGetValue("applicantId", out var applicantIdObj)
-                || !Guid.TryParse(applicantIdObj.ToString(), out var applicantId)))
+             || (!context.HttpContext.TryGetRouteGuid(
+                     HttpContextExtensions.ApplicantIdRouteKey,
+                     out var applicantIdObj)))
         {
             context.Result = new ForbidResult();
             return;
