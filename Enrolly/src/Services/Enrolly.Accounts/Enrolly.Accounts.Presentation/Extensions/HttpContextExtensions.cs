@@ -1,0 +1,13 @@
+﻿namespace Enrolly.Accounts.Presentation.Extensions;
+
+public static class HttpContextExtensions
+{
+    public static bool TryGetRouteGuid(this HttpContext httpContext, string key, out Guid value)
+    {
+        value = default;
+        if (!httpContext.Request.RouteValues.TryGetValue(key, out var raw) || raw is null)
+            return false;
+
+        return Guid.TryParse(raw.ToString(), out value);
+    }
+}

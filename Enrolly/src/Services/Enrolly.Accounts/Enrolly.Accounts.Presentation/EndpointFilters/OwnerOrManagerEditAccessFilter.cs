@@ -1,4 +1,5 @@
 ﻿using Enrolly.Accounts.Application.Authorization.Requirements;
+using Enrolly.Accounts.Presentation.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -7,6 +8,7 @@ namespace Enrolly.Accounts.Presentation.EndpointFilters;
 
 public class OwnerOrManagerEditAccessFilter : IAsyncActionFilter
 {
+    private const string ApplicantIdRouteKey = "applicantId";
     private readonly IAuthorizationService _authorizationService;
     private readonly ILogger<OwnerOrManagerEditAccessFilter> _logger;
 
@@ -20,8 +22,7 @@ public class OwnerOrManagerEditAccessFilter : IAsyncActionFilter
         ActionExecutingContext context,
         ActionExecutionDelegate next)
     {
-        if (!context.HttpContext.Request.RouteValues.TryGetValue("applicantId", out var applicantIdObj)
-            || !Guid.TryParse(applicantIdObj.ToString(), out var applicantId))
+        if (!context.HttpContext.TryGetRouteGuid(ApplicantIdRouteKey,  out var applicantId))
         {
             context.Result = new BadRequestResult();
             return;
