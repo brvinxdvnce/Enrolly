@@ -1,4 +1,6 @@
-﻿namespace Enrolly.Accounts.Presentation.Extensions;
+﻿using Microsoft.AspNetCore.Http;
+
+namespace Enrolly.Shared.Logging;
 
 public static class HttpContextExtensions
 {

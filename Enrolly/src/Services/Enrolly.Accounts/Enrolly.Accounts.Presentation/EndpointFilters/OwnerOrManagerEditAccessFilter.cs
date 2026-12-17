@@ -1,5 +1,6 @@
 ﻿using Enrolly.Accounts.Application.Authorization.Requirements;
 using Enrolly.Accounts.Presentation.Extensions;
+using Enrolly.Shared.Logging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
