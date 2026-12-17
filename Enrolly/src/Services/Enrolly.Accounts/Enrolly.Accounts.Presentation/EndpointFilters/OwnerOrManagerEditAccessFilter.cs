@@ -9,7 +9,6 @@ namespace Enrolly.Accounts.Presentation.EndpointFilters;
 
 public class OwnerOrManagerEditAccessFilter : IAsyncActionFilter
 {
-    private const string ApplicantIdRouteKey = "applicantId";
     private readonly IAuthorizationService _authorizationService;
     private readonly ILogger<OwnerOrManagerEditAccessFilter> _logger;
 
@@ -23,7 +22,7 @@ public class OwnerOrManagerEditAccessFilter : IAsyncActionFilter
         ActionExecutingContext context,
         ActionExecutionDelegate next)
     {
-        if (!context.HttpContext.TryGetRouteGuid(ApplicantIdRouteKey,  out var applicantId))
+        if (!context.HttpContext.TryGetRouteGuid(HttpContextExtensions.ApplicantIdRouteKey,  out var applicantId))
         {
             context.Result = new BadRequestResult();
             return;

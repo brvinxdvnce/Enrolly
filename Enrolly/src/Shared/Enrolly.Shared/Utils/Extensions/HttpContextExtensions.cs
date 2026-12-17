@@ -4,6 +4,7 @@ namespace Enrolly.Shared.Logging;
 
 public static class HttpContextExtensions
 {
+    public const string ApplicantIdRouteKey = "applicantId";
     public static bool TryGetRouteGuid(this HttpContext httpContext, string key, out Guid value)
     {
         value = default;
