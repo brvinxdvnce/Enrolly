@@ -1,9 +1,10 @@
 ﻿using Enrolly.Admissions.Infrastructure.Database;
 using Enrolly.Auth.Authentication.Politics;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
-namespace Enrolly.Admissions.Presentation.EndpointFilters;
+namespace Enrolly.Admissions.Infrastructure.EndpointFilters;
 
 public class AdmissionEditOwnerOrManagerAccessFilter : IEndpointFilter
 {
