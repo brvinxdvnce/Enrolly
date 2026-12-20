@@ -6,6 +6,7 @@ using Enrolly.Contracts.Events.Events.Dictionary.EducationLevelEvents;
 using Enrolly.Contracts.Events.Events.Dictionary.FacultyEvents;
 using Enrolly.Contracts.Events.Events.Dictionary.ProgramEvents;
 using Enrolly.EduDictionary.Application.Database;
+using Enrolly.EduDictionary.Application.Models;
 using Enrolly.EduDictionary.Application.Options;
 using Enrolly.EduDictionary.Application.Services.Interfaces;
 using Enrolly.EduDictionary.Domain.DTOs;
@@ -17,6 +18,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Enrolly.EduDictionary.Application.Extensions;
 
 namespace Enrolly.EduDictionary.Application.Services.Implementations;
 
@@ -172,7 +174,7 @@ public class ExternalDataCollector : IExternalDataCollector
         }
     }
     
-    private async Task<(int received, int added, int updated, int deleted)> UpdateEducationLevels(
+    private async Task<SyncStats> UpdateEducationLevels(
         DictionaryDbContext dbContext,
         HttpClient httpClient, 
         CancellationToken cancellationToken)
@@ -183,14 +185,11 @@ public class ExternalDataCollector : IExternalDataCollector
             _externalDictionaryOptions.Endpoints.EducationLevels,
             cancellationToken);
 
-        if (remoteData == null) return (0, 0, 0, 0);
+        if (remoteData == null) return new SyncStats();
         
         var localData = await dbContext.EducationLevels.ToListAsync(cancellationToken);
 
-        int receivedCount = remoteData.Count,
-            addedCount = 0,
-            updatedCount = 0,
-            deletedCount = 0;
+        var syncStats = new SyncStats { Received = remoteData.Count };
         
         var localMap = localData.ToDictionary(x => x.Id);
 
@@ -205,7 +204,7 @@ public class ExternalDataCollector : IExternalDataCollector
                     
                     local.AddEvent(new EducationLevelUpdatedEvent(item.Id, item.Name));
                     
-                    ++updatedCount;
+                    syncStats.CountUpdated();
                 }
 
                 localMap.Remove(item.Id);
@@ -219,7 +218,7 @@ public class ExternalDataCollector : IExternalDataCollector
                     newEducationLevel,
                     cancellationToken);
                 
-                ++addedCount;
+                syncStats.CountAdded();
             }
         }
 
@@ -227,23 +226,18 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             item.RelevanceStatus = RelevanceStatus.Deleted;
             item.AddEvent(new EducationLevelDeletedEvent(item.Id));
-            ++deletedCount;
+            syncStats.CountDeleted();
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         
         _logger.LogInformation(
-            "Import of education levels has ended. " +
-            "Received: {Received}, " +
-            "Added: {AddedCount}, " +
-            "Updated: {UpdatedCount}, " +
-            "Deleted: {DeletedCount} ",
-            receivedCount, addedCount, updatedCount, deletedCount);
+            "Import of education levels has ended. {stats}", syncStats);
         
-        return (receivedCount, addedCount, updatedCount, deletedCount);
+        return syncStats;
     }
 
-    private async Task<(int received, int added, int updated, int deleted)> UpdateDocumentTypes(
+    private async Task<SyncStats> UpdateDocumentTypes(
         DictionaryDbContext dbContext,
         HttpClient httpClient, 
         CancellationToken cancellationToken)
@@ -254,7 +248,7 @@ public class ExternalDataCollector : IExternalDataCollector
             _externalDictionaryOptions.Endpoints.DocumentTypes,
             cancellationToken);
         
-        if (remoteData == null) return (0, 0, 0, 0);
+        if (remoteData == null) return new SyncStats();
 
         var localDocTypes = 
             await dbContext.DocumentTypes
@@ -265,10 +259,7 @@ public class ExternalDataCollector : IExternalDataCollector
             await dbContext.EducationLevels
                 .ToDictionaryAsync(e => e.Id, cancellationToken);
         
-        int receivedCount = remoteData.Count,
-            addedCount = 0,
-            updatedCount = 0,
-            deletedCount = 0;
+        var syncStats = new SyncStats(remoteData.Count);
         
         var localDocTypesMap = localDocTypes.ToDictionary(x => x.Id);
         
@@ -309,7 +300,7 @@ public class ExternalDataCollector : IExternalDataCollector
                         local.EducationLevelId,
                         local.NextEducationLevels.Select(el => el.Id).ToArray()));
                     
-                    ++updatedCount;
+                    syncStats.CountUpdated();
                 }
 
                 localDocTypesMap.Remove(item.Id);
@@ -335,7 +326,7 @@ public class ExternalDataCollector : IExternalDataCollector
                 
                 await dbContext.DocumentTypes.AddAsync(newDocType, cancellationToken);
                 
-                ++addedCount;
+                syncStats.CountAdded();
             }
         }
 
@@ -343,23 +334,17 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             item.RelevanceStatus = RelevanceStatus.Deleted;
             item.AddEvent(new DocumentTypeDeletedEvent(item.Id));
-            ++deletedCount;
+            syncStats.CountDeleted();
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         
-        _logger.LogInformation(
-            "Import of document types has ended. " +
-            "Received: {Received}, " +
-            "Added: {AddedCount}, " +
-            "Updated: {UpdatedCount}, " +
-            "Deleted: {DeletedCount} ",
-            receivedCount, addedCount, updatedCount, deletedCount);
+        _logger.LogInformation("Import of document types has ended. {Stats}", syncStats);
         
-        return (receivedCount, addedCount, updatedCount, deletedCount);
+        return syncStats;
     }
 
-    private async Task<(int received, int added, int updated, int deleted)> UpdateFaculties(
+    private async Task<SyncStats> UpdateFaculties(
         DictionaryDbContext dbContext, 
         HttpClient httpClient,
         CancellationToken cancellationToken)
@@ -370,15 +355,12 @@ public class ExternalDataCollector : IExternalDataCollector
             _externalDictionaryOptions.Endpoints.Faculties,
             cancellationToken);
 
-        if (remoteData == null) return (0, 0, 0, 0);
+        if (remoteData == null) return new SyncStats();
 
         var localData = await dbContext.Faculties.ToListAsync(cancellationToken);
         
-        int receivedCount = remoteData.Count,
-            addedCount = 0,
-            updatedCount = 0,
-            deletedCount = 0;
-        
+        var syncStats = new SyncStats(remoteData.Count);
+
         var localMap = localData.ToDictionary(x => x.Id);
 
         foreach (var item in remoteData)
@@ -395,7 +377,7 @@ public class ExternalDataCollector : IExternalDataCollector
                     
                     local.AddEvent(new FacultyUpdatedEvent(local.Id, local.Name, local.ImportedAt));
                     
-                    ++updatedCount;
+                    syncStats.CountUpdated();
                 }
 
                 localMap.Remove(item.Id);
@@ -409,7 +391,7 @@ public class ExternalDataCollector : IExternalDataCollector
                 
                 newFaculty.AddEvent(new FacultyImportedEvent(newFaculty.Id, newFaculty.Name, newFaculty.ImportedAt));
                 
-                ++addedCount;
+                syncStats.CountAdded();
             }
         }
 
@@ -417,34 +399,25 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             item.RelevanceStatus = RelevanceStatus.Deleted;
             item.AddEvent(new FacultyDeletedEvent(item.Id));
-            ++deletedCount;
+            syncStats.CountDeleted();
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         
-        _logger.LogInformation(
-            "Import of faculties levels has ended. " +
-            "Received: {Received}, " +
-            "Added: {AddedCount}, " +
-            "Updated: {UpdatedCount}," +
-            " Deleted: {DeletedCount}",
-            receivedCount, addedCount, updatedCount, deletedCount);
-        
-        return (receivedCount, addedCount, updatedCount, deletedCount);
+        _logger.LogInformation("Import of faculties has ended. {Stats}", syncStats);
+
+        return syncStats;
     }
 
-    private async Task<(int received, int added, int updated, int deleted)> UpdatePrograms(
+    private async Task<SyncStats> UpdatePrograms(
         DictionaryDbContext dbContext,
         HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         _logger.LogInformation("Import of programs has begun.");
         
-        int receivedCount = 0,
-            addedCount = 0,
-            updatedCount = 0,
-            deletedCount = 0;
-
+        var syncStats = new SyncStats();
+        
         var localData = await dbContext.Programs
             .Include(p => p.Faculty)
             .Include(p => p.EducationLevel)
@@ -465,7 +438,7 @@ public class ExternalDataCollector : IExternalDataCollector
             
             var remoteData = remoteRawData?.Programs.ToList();
             
-            receivedCount += remoteData.Count;
+            syncStats.AddReceived(remoteData.Count);
             
             foreach (var item in remoteData)
             {
@@ -502,7 +475,7 @@ public class ExternalDataCollector : IExternalDataCollector
                             local?.Faculty?.Id,
                             local?.EducationLevel?.Id));
                         
-                        ++updatedCount;
+                        syncStats.CountUpdated();
                     }
 
                     localMap.Remove(item.Id);
@@ -534,7 +507,7 @@ public class ExternalDataCollector : IExternalDataCollector
                         newProgram?.Faculty?.Id,
                         newProgram?.EducationLevel?.Id));
                     
-                    ++addedCount;
+                    syncStats.CountAdded();
                 }
             }
             
@@ -547,21 +520,14 @@ public class ExternalDataCollector : IExternalDataCollector
         {
             item.RelevanceStatus = RelevanceStatus.Deleted;
             item.AddEvent(new ProgramDeletedEvent(item.Id));
-            ++deletedCount;
+            syncStats.CountDeleted();
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         
-        _logger.LogInformation(
-            "Import of programs has ended. " +
-            "Received: {Received}, " +
-            "Added: {AddedCount}, " +
-            "Updated: {UpdatedCount}, " +
-            "Deleted: {DeletedCount}",
-            receivedCount, addedCount, updatedCount, deletedCount);
+        _logger.LogInformation("Import of programs has ended. {Stats}", syncStats);
 
-        
-        return (receivedCount, addedCount, updatedCount, deletedCount);
+        return syncStats;
     }
     
     private HttpClient CreateHttpClient() => _httpClientFactory.CreateClient(ExternalDictionaryOptions.HttpClientName);
