@@ -1,19 +1,12 @@
 ﻿using System.Net.Http.Json;
 using DictionaryWorker.DTOs;
-using Enrolly.Contracts.Events.Events;
-using Enrolly.Contracts.Events.Events.Dictionary.DocumentTypeEvents;
-using Enrolly.Contracts.Events.Events.Dictionary.EducationLevelEvents;
-using Enrolly.Contracts.Events.Events.Dictionary.FacultyEvents;
-using Enrolly.Contracts.Events.Events.Dictionary.ProgramEvents;
 using Enrolly.EduDictionary.Application.Database;
 using Enrolly.EduDictionary.Application.Models;
 using Enrolly.EduDictionary.Application.Options;
 using Enrolly.EduDictionary.Application.Services.Interfaces;
 using Enrolly.EduDictionary.Domain.DTOs;
 using Enrolly.EduDictionary.Domain.Entities;
-using Enrolly.EduDictionary.Domain.Enums;
 using Enrolly.EduDictoinary.Domain.Entities;
-using Enrolly.Shared.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -193,29 +186,17 @@ public class ExternalDataCollector : IExternalDataCollector
         
         var localMap = localData.ToDictionary(x => x.Id);
 
-        foreach (var item in remoteData)
+        foreach (var dto in remoteData)
         {
-            if (localMap.TryGetValue(item.Id, out var local))
+            if (localMap.TryGetValue(dto.Id, out var local))
             {
-                if (local.Name != item.Name || local.RelevanceStatus != RelevanceStatus.Active)
-                {
-                    local.Name = item.Name;
-                    local.RelevanceStatus = RelevanceStatus.Active;
-                    
-                    local.AddEvent(new EducationLevelUpdatedEvent(item.Id, item.Name));
-                    
-                    syncStats.CountUpdated();
-                }
-
-                localMap.Remove(item.Id);
+                if (local.SyncFrom(dto)) syncStats.CountUpdated();
+                localMap.Remove(dto.Id);
             }
             else
             {
-                var newEducationLevel = new EducationLevel(item.Id, item.Name, RelevanceStatus.Active);
-                newEducationLevel.AddEvent(new EducationLevelImportedEvent(item.Id, item.Name));
-                
                 await dbContext.EducationLevels.AddAsync(
-                    newEducationLevel,
+                    dto.ToDomainEntity(),
                     cancellationToken);
                 
                 syncStats.CountAdded();
@@ -224,8 +205,7 @@ public class ExternalDataCollector : IExternalDataCollector
 
         foreach (var item in localMap.Values)
         {
-            item.RelevanceStatus = RelevanceStatus.Deleted;
-            item.AddEvent(new EducationLevelDeletedEvent(item.Id));
+            item.MarkDeleted();
             syncStats.CountDeleted();
         }
 
@@ -255,85 +235,29 @@ public class ExternalDataCollector : IExternalDataCollector
                 .Include(d => d.NextEducationLevels)
                 .ToListAsync(cancellationToken);
        
-        var localEducationLevelsMap = 
-            await dbContext.EducationLevels
-                .ToDictionaryAsync(e => e.Id, cancellationToken);
-        
         var syncStats = new SyncStats(remoteData.Count);
         
         var localDocTypesMap = localDocTypes.ToDictionary(x => x.Id);
         
-        foreach (var item in remoteData)
+        var eduLevelsMap = await dbContext.EducationLevels.ToDictionaryAsync(e => e.Id, cancellationToken);
+        
+        foreach (var dto in remoteData)
         {
-            if (localDocTypesMap.TryGetValue(item.Id, out var local))
+            if (localDocTypesMap.TryGetValue(dto.Id, out var local))
             {
-                bool eduLevelsChanged = 
-                    !local.NextEducationLevels
-                        .Select(n => n.Id)
-                        .OrderBy(id => id)
-                        .SequenceEqual(
-                            item?.NextEducationLevels
-                                .Select(n => n.Id)
-                                .OrderBy(id => id));
-                
-                var remoteEduId = item.EducationLevel?.Id ?? 0;
-                
-                if (local.RelevanceStatus != RelevanceStatus.Active
-                    || local.Name != item.Name
-                    || !DateChecker.IsSame(local.CreatedAt, item.CreateTime.ToUtc())
-                    || local.EducationLevelId != remoteEduId
-                    || eduLevelsChanged)
-                {
-                    local.Name = item.Name;
-                    local.CreatedAt = item.CreateTime.ToUtc();
-                    local.EducationLevelId = remoteEduId;
-                    local.RelevanceStatus = RelevanceStatus.Active;
-                    
-                    local.NextEducationLevels.Clear();
-                    foreach(var i in item?.NextEducationLevels?.Select(e => e.Id) ?? [])
-                        local.NextEducationLevels.Add(localEducationLevelsMap.GetValueOrDefault(i));
-                    
-                    local.AddEvent(new DocumentTypeUpdatedEvent(
-                        local.Id,
-                        local.ImportedAt,
-                        local.Name,
-                        local.EducationLevelId,
-                        local.NextEducationLevels.Select(el => el.Id).ToArray()));
-                    
-                    syncStats.CountUpdated();
-                }
-
-                localDocTypesMap.Remove(item.Id);
+                if (local.SyncFrom(dto, eduLevelsMap)) syncStats.CountUpdated();
+                localDocTypesMap.Remove(dto.Id);
             }
             else
             {
-                var newDocType = new DocumentType(
-                    item.Id,
-                    item.Name,
-                    item.CreateTime.ToUtc(),
-                    item.EducationLevel?.Id ?? 0,
-                    RelevanceStatus.Active);
-                
-                foreach(var i in item?.NextEducationLevels?.Select(e => e.Id) ?? [])
-                    newDocType.NextEducationLevels.Add(localEducationLevelsMap.GetValueOrDefault(i));
-                
-                newDocType.AddEvent(new DocumentTypeImportedEvent(
-                    newDocType.Id,
-                    newDocType.ImportedAt,
-                    item.Name,
-                    item.EducationLevel.Id,
-                    item.NextEducationLevels.Select(i => i.Id).ToArray()));
-                
-                await dbContext.DocumentTypes.AddAsync(newDocType, cancellationToken);
-                
+                await dbContext.DocumentTypes.AddAsync(dto.ToEntity(eduLevelsMap), cancellationToken);
                 syncStats.CountAdded();
             }
         }
 
         foreach (var item in localDocTypesMap.Values)
         {
-            item.RelevanceStatus = RelevanceStatus.Deleted;
-            item.AddEvent(new DocumentTypeDeletedEvent(item.Id));
+            item.MarkDeleted();
             syncStats.CountDeleted();
         }
 
@@ -363,42 +287,23 @@ public class ExternalDataCollector : IExternalDataCollector
 
         var localMap = localData.ToDictionary(x => x.Id);
 
-        foreach (var item in remoteData)
+        foreach (var dto in remoteData)
         {
-            if (localMap.TryGetValue(item.Id, out var local))
+            if (localMap.TryGetValue(dto.Id, out var local))
             {
-                if (local.Name != item.Name 
-                    || !DateChecker.IsSame(local.CreatedAt, item.CreateTime.ToUtc())
-                    || local.RelevanceStatus != RelevanceStatus.Active)
-                {
-                    local.Name = item.Name;
-                    local.CreatedAt = item.CreateTime.ToUtc();
-                    local.RelevanceStatus = RelevanceStatus.Active;
-                    
-                    local.AddEvent(new FacultyUpdatedEvent(local.Id, local.Name, local.ImportedAt));
-                    
-                    syncStats.CountUpdated();
-                }
-
-                localMap.Remove(item.Id);
+                if (local.SyncFrom(dto)) syncStats.CountUpdated();
+                localMap.Remove(dto.Id);
             }
             else
             {
-                var newFaculty = new Faculty(item.Id, item.Name, item.CreateTime.ToUtc(), RelevanceStatus.Active);
-                await dbContext.Faculties.AddAsync(
-                    newFaculty,
-                    cancellationToken);
-                
-                newFaculty.AddEvent(new FacultyImportedEvent(newFaculty.Id, newFaculty.Name, newFaculty.ImportedAt));
-                
+                await dbContext.Faculties.AddAsync(dto.ToEntity(), cancellationToken);
                 syncStats.CountAdded();
             }
         }
 
         foreach (var item in localMap.Values)
         {
-            item.RelevanceStatus = RelevanceStatus.Deleted;
-            item.AddEvent(new FacultyDeletedEvent(item.Id));
+            item.MarkDeleted();
             syncStats.CountDeleted();
         }
 
@@ -440,73 +345,16 @@ public class ExternalDataCollector : IExternalDataCollector
             
             syncStats.AddReceived(remoteData.Count);
             
-            foreach (var item in remoteData)
+            foreach (var dto in remoteData)
             {
-                if (localMap.TryGetValue(item.Id, out var local))
+                if (localMap.TryGetValue(dto.Id, out var local))
                 {
-                    var remoteFacultyId = item?.Faculty?.Id ?? Guid.Empty;
-                    var remoteEducationLevelId = item?.EducationLevel?.Id ?? 0;
-
-                    if (local.Name != item?.Name
-                        || local.Code != item.Code
-                        || local.Language != item.Language
-                        || local.EducationForm != item.EducationForm
-                        || !DateChecker.IsSame(local.CreatedAt, item.CreateTime.ToUtc())
-                        || local.FacultyId != remoteFacultyId
-                        || local.EducationLevelId != remoteEducationLevelId
-                        || local.RelevanceStatus != RelevanceStatus.Active)
-                    {
-                        local.Name = item.Name;
-                        local.Code = item.Code;
-                        local.Language = item.Language;
-                        local.EducationForm = item.EducationForm;
-                        local.CreatedAt = item.CreateTime.ToUtc();
-                        local.FacultyId = remoteFacultyId;
-                        local.EducationLevelId = remoteEducationLevelId;
-                        local.RelevanceStatus = RelevanceStatus.Active;
-
-                        local.AddEvent(new ProgramUpdatedEvent(
-                            local.Id,
-                            local.ImportedAt,
-                            local.Name,
-                            local.Code,
-                            local.Language,
-                            local.EducationForm,
-                            local?.Faculty?.Id,
-                            local?.EducationLevel?.Id));
-                        
-                        syncStats.CountUpdated();
-                    }
-
-                    localMap.Remove(item.Id);
+                    if (local.SyncFrom(dto)) syncStats.CountUpdated();
+                    localMap.Remove(dto.Id);
                 }
                 else
                 {
-                    var newProgram =
-                        new Program(
-                            item.Id,
-                            item.Name,
-                            item.Code,
-                            item.Language,
-                            item.EducationForm,
-                            item.CreateTime.ToUtc(),
-                            item?.Faculty?.Id ?? Guid.Empty,
-                            item?.EducationLevel?.Id ?? 0, RelevanceStatus.Active);
-                    
-                    await dbContext.Programs.AddAsync(
-                        newProgram,
-                        cancellationToken);
-                    
-                    newProgram.AddEvent(new ProgramImportedEvent(
-                        newProgram.Id,
-                        newProgram.ImportedAt,
-                        newProgram.Name,
-                        newProgram.Code,
-                        newProgram.Language,
-                        newProgram.EducationForm,
-                        newProgram?.Faculty?.Id,
-                        newProgram?.EducationLevel?.Id));
-                    
+                    await dbContext.Programs.AddAsync(dto.ToDomainEntity(), cancellationToken);
                     syncStats.CountAdded();
                 }
             }
@@ -518,8 +366,7 @@ public class ExternalDataCollector : IExternalDataCollector
         
         foreach (var item in localMap.Values)
         {
-            item.RelevanceStatus = RelevanceStatus.Deleted;
-            item.AddEvent(new ProgramDeletedEvent(item.Id));
+            item.MarkDeleted();
             syncStats.CountDeleted();
         }
 

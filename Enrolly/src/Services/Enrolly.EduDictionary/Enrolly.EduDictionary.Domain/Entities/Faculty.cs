@@ -1,4 +1,5 @@
 ﻿using Enrolly.Contracts.Events.Abstractions;
+using Enrolly.Contracts.Events.Events.Dictionary.FacultyEvents;
 using Enrolly.EduDictionary.Domain.Enums;
 
 namespace Enrolly.EduDictoinary.Domain.Entities;
@@ -25,4 +26,10 @@ public class Faculty : DomainEntity
     public DateTime ImportedAt { get; set; }
     public RelevanceStatus RelevanceStatus { get; set; }
     public string Name { get; set; } = "";
+    
+    public void MarkDeleted()
+    {
+        RelevanceStatus = RelevanceStatus.Deleted;
+        AddEvent(new FacultyDeletedEvent(Id));
+    }
 }

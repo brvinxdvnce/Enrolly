@@ -1,4 +1,5 @@
 ﻿using Enrolly.Contracts.Events.Abstractions;
+using Enrolly.Contracts.Events.Events.Dictionary.ProgramEvents;
 using Enrolly.EduDictionary.Domain.Entities;
 using Enrolly.EduDictionary.Domain.Enums;
 
@@ -44,4 +45,10 @@ public class Program : DomainEntity
     public int EducationLevelId { get; set; }
     public Faculty? Faculty { get; set; }
     public EducationLevel? EducationLevel { get; set; }
+    
+    public void MarkDeleted()
+    {
+        RelevanceStatus = RelevanceStatus.Deleted;
+        AddEvent(new ProgramDeletedEvent(Id));
+    }
 }
