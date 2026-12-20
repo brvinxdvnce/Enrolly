@@ -5,11 +5,13 @@ using Enrolly.Admissions.Domain.Enums;
 using Enrolly.Admissions.Domain.Repositories;
 using Enrolly.Admissions.Domain.Repositories.Contracts;
 using Enrolly.Admissions.Infrastructure.Database;
+using Enrolly.Admissions.Infrastructure.Extensions;
 using Enrolly.Contracts.Events.Events.Admissions;
 using Enrolly.Shared.Logging;
 using Enrolly.Shared.Logging.Utils.Enums;
 using Enrolly.Shared.Logging.Utils.Result;
 using Microsoft.EntityFrameworkCore;
+using Enrolly.Admissions.Infrastructure.Extensions;
 
 namespace Enrolly.Admissions.Infrastructure.Repositories;
 
@@ -42,59 +44,25 @@ public class AdmissionRepository : IAdmissionRepository
 
     public async Task<Result<PagedResponse<Admission>>> GetMany(AdmissionsQuery query)
     {
-        var admissions = 
-            _dbContext.Admissions
-                .AsNoTracking()
-                .Include(a => a.Applicant)
-                .Include(a => a.Programs)!
-                .ThenInclude(ap => ap.Program)
-                .ThenInclude(p => p.Faculty)
-                .AsQueryable();
+        var admissionsQuery = 
+            BuildBaseQuery()
+                .ApplyFilters(query)
+                .ApplySorting(query);
 
-        if (query.ApplicantName is not null)
-            admissions = admissions.Where(a => a.Applicant.Name.Contains(query.ApplicantName));
+        var admissionsCount = await admissionsQuery.CountAsync();
         
-        if (query.Program is not null)
-            admissions = admissions.Where(a =>
-                a.Programs.Any(p =>
-                    p.Program.Name.Contains(query.Program)));
-        
-        if (query.Faculty is not null)
-            admissions = admissions.Where(a => 
-                a.Programs.Any(p => 
-                    p.Program.Faculty.Name.Contains(query.Faculty)));
-        
-        if (query.Status is not null)
-            admissions = admissions.Where(a => a.AdmissionStatus == query.Status);
-
-        if (query.IsManaged is not null)
-            admissions = admissions.Where(a => a.ManagerId != null);
-        
-        if (query.ManagerId is not null)
-            admissions = admissions.Where(a => a.ManagerId == query.ManagerId);
-
-        if (query.LastUpdateSortDirection is not null)
-        {
-            if (query.LastUpdateSortDirection == OrderDirection.Ascending)
-                admissions = admissions.OrderBy(a => a.LastUpdateTime);
-            else admissions = admissions.OrderByDescending(a => a.LastUpdateTime);
-        }
-
-        var filteredAdmissionsCount = await admissions.CountAsync();
-        
-        admissions = admissions
+        var materializedAdmissions = await admissionsQuery
             .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize);
+            .Take(query.PageSize)
+            .ToListAsync();
         
-        var materializedAdmissions = await admissions.ToListAsync();
-        
-        PagedResponse<Admission> pagedResponse = new PagedResponse<Admission>()
+        var pagedResponse = new PagedResponse<Admission>
         {
             Content = materializedAdmissions,
-            TotalCount = filteredAdmissionsCount,
+            TotalCount = admissionsCount,
             PageNumber = query.Page,
             PageSize = query.PageSize,
-            PagesCount = (int) Math.Ceiling( (double) filteredAdmissionsCount / query.PageSize )
+            PagesCount = (int)Math.Ceiling((double)admissionsCount / query.PageSize)
         };
         
         return Result.Success(pagedResponse);
@@ -237,6 +205,7 @@ public class AdmissionRepository : IAdmissionRepository
     {
         var admission = await _dbContext.Admissions
             .FirstOrDefaultAsync(a => a.Id == admissionId);
+        
         if (admission is null) return Result.Failure(
             ResultResponse.NotFound($"Admission with id {admissionId} not found"));
 
@@ -266,4 +235,14 @@ public class AdmissionRepository : IAdmissionRepository
             .Tap(() => admission!.LastUpdateTime = DateTime.UtcNow)
             .Tap(async () => await _dbContext.SaveChangesAsync());
     }
+    
+    
+    private IQueryable<Admission> BuildBaseQuery()
+        => _dbContext.Admissions
+            .AsNoTracking()
+            .Include(a => a.Applicant)
+            .Include(a => a.Programs)!
+            .ThenInclude(ap => ap.Program)
+            .ThenInclude(p => p.Faculty);
+    
 }
