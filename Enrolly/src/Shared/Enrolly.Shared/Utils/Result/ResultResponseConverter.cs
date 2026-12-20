@@ -2,7 +2,7 @@
 
 namespace Enrolly.Shared.Logging.Utils.Result;
 
-public static class ResultErrorConverter
+public static class ResultResponseConverter
 {
     private static readonly (string Prefix, Func<string, IResult> Factory)[] ResponseFactory =
     {
