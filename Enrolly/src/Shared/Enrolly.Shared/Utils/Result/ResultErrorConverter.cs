@@ -2,38 +2,36 @@
 
 namespace Enrolly.Shared.Logging.Utils.Result;
 
-
 public static class ResultErrorConverter
 {
-    public static IResult ToActionResult(this CSharpFunctionalExtensions.Result result)
+    private static readonly (string Prefix, Func<string, IResult> Factory)[] ResponseFactory =
     {
-        if (result.IsSuccess
-            || (result.IsFailure && result.Error.StartsWith(ResultResponse.Ok())))
-            return Results.NoContent();
-        
-        return MapFailure(result.Error);
-    }
-    
-    public static IResult ToActionResult<T>(this CSharpFunctionalExtensions.Result<T> result)
-    {
-        if (result.IsSuccess
-            || (result.IsFailure && result.Error.StartsWith(ResultResponse.Ok())))
-            return Results.Ok(result.Value);
+        (ResultResponse.Conflict(),  static e => Results.Conflict(e)),
+        (ResultResponse.NotFound(),  static e => Results.NotFound(e)),
+        (ResultResponse.Forbidden(), static _ => Results.Forbid()),
+        (ResultResponse.Internal(),  static e => Results.Problem(
+            detail: e, statusCode: StatusCodes.Status500InternalServerError)),
+    };
 
-        return MapFailure(result.Error);
-    }
+    public static IResult ToActionResult(this CSharpFunctionalExtensions.Result result)
+        => IsSuccessOrOk(result.IsSuccess, result.Error)
+            ? Results.NoContent()
+            : MapFailure(result.Error);
+
+    public static IResult ToActionResult<T>(this CSharpFunctionalExtensions.Result<T> result)
+        => IsSuccessOrOk(result.IsSuccess, result.Error)
+            ? Results.Ok(result.Value)
+            : MapFailure(result.Error);
+
+    private static bool IsSuccessOrOk(bool isSuccess, string error)
+        => isSuccess || error.StartsWith(ResultResponse.Ok(), StringComparison.Ordinal);
 
     private static IResult MapFailure(string error)
     {
-        if (error.StartsWith(ResultResponse.Conflict()))
-            return Results.Conflict(error);
-            
-        if (error.StartsWith(ResultResponse.NotFound()))
-            return Results.NotFound(error);
+        foreach (var (prefix, response) in ResponseFactory)
+            if (error.StartsWith(prefix, StringComparison.Ordinal))
+                return response(error);
 
-        if (error.StartsWith(ResultResponse.Forbidden()))
-            return Results.Forbid();
-        
-        return Results.BadRequest();
+        return Results.BadRequest(error);
     }
 }
