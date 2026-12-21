@@ -1,5 +1,6 @@
 ﻿using System.Reflection.Metadata;
 using Enrolly.Contracts.Events.Abstractions;
+using Enrolly.Documents.Domain.ValueObjects;
 
 namespace Enrolly.Documents.Domain.Entities;
 
@@ -8,13 +9,12 @@ public class EducationDocument : DomainEntity
     public EducationDocument () {}
     
     public Guid Id { get; set; } = Guid.NewGuid();
-    public string Series { get; set; }
-    public string Number { get; set; }
+    public DocumentNumber Number { get; set; }
     public DateOnly IssueDate { get; set; }
     public string IssuedBy { get; set; }
-    public string? Qualification { get; set; }
-    public string Speciality { get; set; }
-    public double? AverageGrade { get; set; }
+    public Qualification Qualification { get; set; }
+    public Speciality Speciality { get; set; }
+    public AverageGrade AverageGrade { get; set; }
     public Guid ApplicantId { get; set; }
     public Guid DocumentTypeId { get; set; }
     
