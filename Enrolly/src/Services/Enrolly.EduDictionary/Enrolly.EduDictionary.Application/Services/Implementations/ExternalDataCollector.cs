@@ -34,138 +34,56 @@ public class ExternalDataCollector : IExternalDataCollector
         _scopeFactory = scopeFactory;
     }
     
-    public async Task ImportAll(CancellationToken cancellationToken = default)
+    public async Task ImportAll(CancellationToken ct = default)
+    {
+        _logger.LogInformation("Import all");
+        
+        await ImportEducationLevels(ct);
+        await ImportDocumentTypes(ct);
+        await ImportFaculties(ct);
+        await ImportPrograms(ct);
+        
+        _logger.LogInformation("Import of all dictionaries finished");
+    }
+
+    private async Task ImportDataOn<TDictionary>(
+        Func<DictionaryDbContext, HttpClient, CancellationToken, Task<SyncStats>> update,
+        CancellationToken ct = default) where TDictionary : class
     {
         try
         {
+            _logger.LogInformation("Importing of dictionary '{Dictionary}' has begun", typeof(TDictionary).Name);
+            
             using var scope = _scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
             var httpClient = CreateHttpClient();
 
-            var eduLevelSummary = ImportSummary.StartImport<EducationLevel>();
-            var res1 = await UpdateEducationLevels(dbContext, httpClient, cancellationToken);
-            eduLevelSummary.AddStats(res1);
-            eduLevelSummary.StopImport();
-                
-            var docTypeSummary = ImportSummary.StartImport<DocumentType>();
-            var res2 = await UpdateDocumentTypes(dbContext, httpClient, cancellationToken);
-            docTypeSummary.AddStats(res2);
-            docTypeSummary.StopImport();
-                
-            var facultySummary = ImportSummary.StartImport<Faculty>();
-            var res3 = await UpdateFaculties(dbContext, httpClient, cancellationToken);
-            facultySummary.AddStats(res3);
-            facultySummary.StopImport();
-                
-            var programSummary = ImportSummary.StartImport<Program>();
-            var res4 = await UpdatePrograms(dbContext, httpClient, cancellationToken);
-            programSummary.AddStats(res4);
-            programSummary.StopImport();
+            var summary = ImportSummary.StartImport<TDictionary>();
+            summary.AddStats(await update(dbContext, httpClient, ct));
+            summary.StopImport();
             
-            await dbContext.Imports.AddAsync(eduLevelSummary, cancellationToken);
-            await dbContext.Imports.AddAsync(docTypeSummary, cancellationToken);
-            await dbContext.Imports.AddAsync(facultySummary, cancellationToken);
-            await dbContext.Imports.AddAsync(programSummary, cancellationToken);
+            await dbContext.Imports.AddAsync(summary, ct);
             
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await dbContext.SaveChangesAsync(ct);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "An error occured during importing");
+            _logger.LogError(ex, "An error occurred during importing {Dictionary}", typeof(TDictionary).Name);
         }
     }
 
-    public async Task ImportEducationLevels(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            using var scope = _scopeFactory.CreateScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = CreateHttpClient();
-
-            var eduLevelSummary = ImportSummary.StartImport<EducationLevel>();
-            var res1 = await UpdateEducationLevels(dbContext, httpClient, cancellationToken);
-            eduLevelSummary.AddStats(res1);
-            eduLevelSummary.StopImport();
-            
-            await dbContext.Imports.AddAsync(eduLevelSummary, cancellationToken);
-            
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "An error occured during importing");
-        }
-    }
+    public async Task ImportEducationLevels(CancellationToken ct = default) =>
+        await ImportDataOn<EducationLevel>(UpdateEducationLevels, ct);
     
-    public async Task ImportDocumentTypes(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            using var scope = _scopeFactory.CreateScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = CreateHttpClient();
-
-            var docTypeSummary = ImportSummary.StartImport<DocumentType>();
-            var res2 = await UpdateDocumentTypes(dbContext, httpClient, cancellationToken);
-            docTypeSummary.AddStats(res2);
-            docTypeSummary.StopImport();
-            
-            await dbContext.Imports.AddAsync(docTypeSummary, cancellationToken);
-            
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "An error occured during importing");
-        }
-    }
+    public async Task ImportDocumentTypes(CancellationToken ct = default) =>
+        await ImportDataOn<DocumentType>(UpdateDocumentTypes, ct);
     
-    public async Task ImportFaculties(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            using var scope = _scopeFactory.CreateScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = CreateHttpClient();
-
-            var facultySummary = ImportSummary.StartImport<Faculty>();
-            var res3 = await UpdateFaculties(dbContext, httpClient, cancellationToken);
-            facultySummary.AddStats(res3);
-            facultySummary.StopImport();
-
-            await dbContext.Imports.AddAsync(facultySummary, cancellationToken);
-            
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "An error occured during importing");
-        }
-    }
+    public async Task ImportFaculties(CancellationToken ct = default) =>
+        await ImportDataOn<Faculty>(UpdateFaculties, ct);
     
-    public async Task ImportPrograms(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            using var scope = _scopeFactory.CreateScope();
-            var dbContext = scope.ServiceProvider.GetRequiredService<DictionaryDbContext>();
-            var httpClient = CreateHttpClient();
+    public async Task ImportPrograms(CancellationToken ct = default) =>
+        await ImportDataOn<Program>(UpdatePrograms, ct);
 
-            var programSummary = ImportSummary.StartImport<Program>();
-            var res4 = await UpdatePrograms(dbContext, httpClient, cancellationToken);
-            programSummary.AddStats(res4);
-            programSummary.StopImport();
-
-            await dbContext.Imports.AddAsync(programSummary, cancellationToken);
-            
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "An error occured during importing");
-        }
-    }
     
     private async Task<SyncStats> UpdateEducationLevels(
         DictionaryDbContext dbContext,
